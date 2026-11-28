@@ -1,0 +1,120 @@
+{
+  "selected": {
+    "config": {
+      "rule": "breakout",
+      "hours": 72,
+      "stop": 0.03,
+      "target": 0.03,
+      "trailing": false
+    },
+    "blocks": [
+      {
+        "final_equity": 10027.86338370134,
+        "profit": 27.863383701340354,
+        "return_percent": 0.27863383701340894,
+        "trades": 81,
+        "winrate": 54.32098765432099,
+        "profit_factor": 1.015921523240485,
+        "closed_drawdown_percent": 4.77594731160732,
+        "active_days": 36,
+        "skipped_capacity": 43,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 10027.06911738873,
+        "profit": 27.069117388729865,
+        "return_percent": 0.27069117388729413,
+        "trades": 91,
+        "winrate": 51.64835164835165,
+        "profit_factor": 1.0152382100594723,
+        "closed_drawdown_percent": 8.204140123288939,
+        "active_days": 44,
+        "skipped_capacity": 39,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 10091.818830781047,
+        "profit": 91.81883078104693,
+        "return_percent": 0.9181883078104747,
+        "trades": 104,
+        "winrate": 53.84615384615385,
+        "profit_factor": 1.0397145102098262,
+        "closed_drawdown_percent": 4.0152643153867125,
+        "active_days": 41,
+        "skipped_capacity": 28,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      }
+    ],
+    "total": {
+      "final_equity": 10175.72788143703,
+      "profit": 175.72788143702928,
+      "return_percent": 1.7572788143702889,
+      "trades": 277,
+      "winrate": 53.42960288808664,
+      "profit_factor": 1.0299748308989356,
+      "closed_drawdown_percent": 8.747118029856903,
+      "active_days": 122,
+      "skipped_capacity": 110,
+      "leverage": 5,
+      "risk_percent": 0.5,
+      "maximum_positions": 4,
+      "margin_cap_percent": 40
+    }
+  },
+  "stats": {
+    "final_equity": 10636.928910257493,
+    "profit": 636.928910257493,
+    "return_percent": 6.3692891025749265,
+    "trades": 33,
+    "winrate": 72.72727272727273,
+    "profit_factor": 2.3705923340968007,
+    "closed_drawdown_percent": 0.9834844529636122,
+    "active_days": 12,
+    "skipped_capacity": 15,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "double_costs": {
+    "final_equity": 10549.807252800045,
+    "profit": 549.8072528000448,
+    "return_percent": 5.498072528000453,
+    "trades": 33,
+    "winrate": 72.72727272727273,
+    "profit_factor": 2.130919920594079,
+    "closed_drawdown_percent": 1.033586355553473,
+    "active_days": 12,
+    "skipped_capacity": 15,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "goal_reached": true,
+  "selection_sha256": "253e34aa467d66d3e44e59cc1fd0309106cd9c4c9e98ffa59ff17134b77537de",
+  "data_sha256": {
+    "BTCUSDT": "cd3656aaa399105b042c029ff85b382f8599bf8838ff65aac63c923e595eb80b",
+    "ETHUSDT": "54200193f39e5b188e04286cde3433aaff02f947d9c1372331a69cad2638a448",
+    "BNBUSDT": "d5d08889b14a1312ea0b734d7dc952bc66138a38592793e2c19d9f0ac4a1fbdc",
+    "SOLUSDT": "1f25538df40c331981037a2200b8bfd562afdcf989d01f93ac9a275d2b3ae06a",
+    "XRPUSDT": "6c61e04e0d525b000380a0b22cec6a1769029875c57ee0a534a5aaceee68c9d9",
+    "DOGEUSDT": "3972a2c52d1f9ea2badcb2385cbe034f93acd479d9d281f07d6d177f4a292fda",
+    "ADAUSDT": "f5189935c8d06aec0af2bec97f9af387913c92462c97f1c904068d6411d6344d",
+    "LINKUSDT": "15c280675ac690ae5ba33a409a5232aa65f595eaa5fd3ff327c5d49e39327617",
+    "AVAXUSDT": "bb95c33c15dbd41b15fbc07268eab948dbf7561d7e7c893e23818eaeea631878",
+    "DOTUSDT": "7120018872c9afdac0871ff5507442c30b7fa180adb12dcb410459787d1f2737",
+    "SUIUSDT": "9e58b8bf6edfb3ff7b69364f94de6a005d11fe6f71db756936ce78d067a43096",
+    "LTCUSDT": "412cb43188546d668201af1406339cdc3214f6129123886649bc71f0ebf520b6"
+  },
+  "period": "January 2026, retrospective independent check"
+}

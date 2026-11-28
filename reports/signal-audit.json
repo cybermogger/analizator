@@ -2904,5 +2904,58 @@
         ]
       }
     ]
+  },
+  "swing_research": {
+    "periods": [
+      {
+        "period": "Май–октябрь 2026 · подбор",
+        "final_equity": 10175.72788143703,
+        "profit": 175.72788143702928,
+        "return_percent": 1.7572788143702889,
+        "trades": 277,
+        "winrate": 53.42960288808664,
+        "profit_factor": 1.0299748308989356,
+        "closed_drawdown_percent": 8.747118029856903,
+        "active_days": 122,
+        "skipped_capacity": 110,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "period": "Январь 2026 · отдельная проверка",
+        "final_equity": 10636.928910257493,
+        "profit": 636.928910257493,
+        "return_percent": 6.3692891025749265,
+        "trades": 33,
+        "winrate": 72.72727272727273,
+        "profit_factor": 2.3705923340968007,
+        "closed_drawdown_percent": 0.9834844529636122,
+        "active_days": 12,
+        "skipped_capacity": 15,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "period": "Декабрь 2025 · дополнительная проверка",
+        "final_equity": 9247.797788214968,
+        "profit": -752.202211785032,
+        "return_percent": -7.522022117850325,
+        "trades": 43,
+        "winrate": 32.55813953488372,
+        "profit_factor": 0.43882807528436507,
+        "closed_drawdown_percent": 8.730288628292538,
+        "active_days": 15,
+        "skipped_capacity": 21,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      }
+    ],
+    "note": "Январь дал +636,93 USDT, декабрь −752,20 USDT после расходов. Устойчивость по разным режимам не подтверждена."
   }
 }

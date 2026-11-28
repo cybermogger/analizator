@@ -345,6 +345,15 @@ async function refreshAudit(){
     const response=await fetch('/api/signal-audit',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!response.ok)throw Error(response.status);const data=await response.json();host.replaceChildren();
     if(!data.test){host.append(el('p','',data.note||'Проверка ещё выполняется.'));return;}
+    if(data.swing_research){
+      const swing=data.swing_research;
+      const rows=swing.periods.map(p=>[p.period,p.trades,p.winrate.toFixed(1)+'%',p.final_equity.toFixed(2)+' USDT',p.closed_drawdown_percent.toFixed(2)+'%']);
+      host.append(el('h3','','Пробой суточного диапазона · до 72 часов'),
+        el('p','','Выход за максимум или минимум предыдущих суток по закрытой свече, подтверждённый трендом. Стоп 3% цены, тейк 3%, плечо 5×. Риск 0,5% счёта на сделку.'),
+        researchTable(['Период','Сделок','Винрейт нетто','Итог из 10 000','Просадка*'],rows),
+        el('p','','Это ретроспективные проверки на отдельных периодах. Просадка рассчитана по закрытым сделкам. Плавающая просадка может быть выше. Входы реже, чем в скальпинге.'),
+        el('p','',swing.note));
+    }
     if(data.research_challenge)renderChallenge(host,data.research_challenge);
     host.append(el('p','',`${data.period} · ${data.symbols.length} монет · плечо ${data.costs.leverage}×`));
     host.append(el('p',data.promotion_passed?'':'warning',data.promotion_passed?'Проверка пройдена; требуется дальнейшее наблюдение на новых данных.':'Вне обучения преимущество не подтверждено. Автоматические торговые сигналы заблокированы, условные планы остаются доступны.'));

@@ -1,0 +1,34 @@
+{
+  "period": "December 2025, second fixed retrospective test",
+  "stats": {
+    "final_equity": 9247.797788214968,
+    "profit": -752.202211785032,
+    "return_percent": -7.522022117850325,
+    "trades": 43,
+    "winrate": 32.55813953488372,
+    "profit_factor": 0.43882807528436507,
+    "closed_drawdown_percent": 8.730288628292538,
+    "active_days": 15,
+    "skipped_capacity": 21,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "double_costs": {
+    "final_equity": 9147.23295260268,
+    "profit": -852.7670473973194,
+    "return_percent": -8.527670473973192,
+    "trades": 43,
+    "winrate": 32.55813953488372,
+    "profit_factor": 0.3928098258720668,
+    "closed_drawdown_percent": 9.563422314072623,
+    "active_days": 15,
+    "skipped_capacity": 21,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "selection_sha256": "253e34aa467d66d3e44e59cc1fd0309106cd9c4c9e98ffa59ff17134b77537de"
+}
