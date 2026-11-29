@@ -1,0 +1,188 @@
+{
+  "selected": {
+    "filters": {
+      "efficiency": 0.1,
+      "volume": 0.0,
+      "btc": false,
+      "confirmed": true
+    },
+    "periods": [
+      {
+        "final_equity": 9804.67217241423,
+        "profit": -195.32782758577014,
+        "return_percent": -1.953278275857706,
+        "trades": 26,
+        "winrate": 46.15384615384615,
+        "profit_factor": 0.7154163195385951,
+        "closed_drawdown_percent": 3.9055629848431472,
+        "active_days": 15,
+        "skipped_capacity": 0,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 10042.886640438615,
+        "profit": 42.88664043861536,
+        "return_percent": 0.4288664043861523,
+        "trades": 25,
+        "winrate": 52.0,
+        "profit_factor": 1.0844249753798936,
+        "closed_drawdown_percent": 4.0733351987744975,
+        "active_days": 18,
+        "skipped_capacity": 1,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 9950.625115314704,
+        "profit": -49.37488468529591,
+        "return_percent": -0.4937488468529594,
+        "trades": 26,
+        "winrate": 50.0,
+        "profit_factor": 0.9216563332227803,
+        "closed_drawdown_percent": 2.133020780743833,
+        "active_days": 14,
+        "skipped_capacity": 3,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 9781.921379443947,
+        "profit": -218.07862055605256,
+        "return_percent": -2.1807862055605254,
+        "trades": 10,
+        "winrate": 30.0,
+        "profit_factor": 0.378012116280535,
+        "closed_drawdown_percent": 2.56617512918621,
+        "active_days": 5,
+        "skipped_capacity": 3,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      {
+        "final_equity": 9854.190985804677,
+        "profit": -145.80901419532347,
+        "return_percent": -1.4580901419532388,
+        "trades": 12,
+        "winrate": 41.666666666666664,
+        "profit_factor": 0.5499698471577987,
+        "closed_drawdown_percent": 2.466115114719647,
+        "active_days": 5,
+        "skipped_capacity": 1,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      }
+    ]
+  },
+  "stats": {
+    "final_equity": 9744.92235242463,
+    "profit": -255.07764757537007,
+    "return_percent": -2.550776475753702,
+    "trades": 18,
+    "winrate": 38.888888888888886,
+    "profit_factor": 0.5311940476625162,
+    "closed_drawdown_percent": 3.6489211421068757,
+    "active_days": 11,
+    "skipped_capacity": 2,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "double_costs": {
+    "final_equity": 9700.694073019788,
+    "profit": -299.30592698021246,
+    "return_percent": -2.993059269802123,
+    "trades": 18,
+    "winrate": 38.888888888888886,
+    "profit_factor": 0.4752965511510917,
+    "closed_drawdown_percent": 4.013935077962083,
+    "active_days": 11,
+    "skipped_capacity": 2,
+    "leverage": 5,
+    "risk_percent": 0.5,
+    "maximum_positions": 4,
+    "margin_cap_percent": 40
+  },
+  "periods": [
+    {
+      "start": "2025-10-01",
+      "stats": {
+        "final_equity": 9862.83777381879,
+        "profit": -137.16222618120992,
+        "return_percent": -1.3716222618121,
+        "trades": 8,
+        "winrate": 37.5,
+        "profit_factor": 0.4538317635189653,
+        "closed_drawdown_percent": 2.4830546883343074,
+        "active_days": 4,
+        "skipped_capacity": 2,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      "double_costs": {
+        "final_equity": 9842.730662090193,
+        "profit": -157.2693379098073,
+        "return_percent": -1.572693379098078,
+        "trades": 8,
+        "winrate": 37.5,
+        "profit_factor": 0.4034376953607268,
+        "closed_drawdown_percent": 2.6085167483875793,
+        "active_days": 4,
+        "skipped_capacity": 2,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      }
+    },
+    {
+      "start": "2025-11-01",
+      "stats": {
+        "final_equity": 9880.444731933878,
+        "profit": -119.55526806612215,
+        "return_percent": -1.195552680661216,
+        "trades": 10,
+        "winrate": 40.0,
+        "profit_factor": 0.597510504259563,
+        "closed_drawdown_percent": 2.0655080334549103,
+        "active_days": 7,
+        "skipped_capacity": 0,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      },
+      "double_costs": {
+        "final_equity": 9855.693918744046,
+        "profit": -144.30608125595427,
+        "return_percent": -1.4430608125595379,
+        "trades": 10,
+        "winrate": 40.0,
+        "profit_factor": 0.5370426215761515,
+        "closed_drawdown_percent": 2.2623427027767318,
+        "active_days": 7,
+        "skipped_capacity": 0,
+        "leverage": 5,
+        "risk_percent": 0.5,
+        "maximum_positions": 4,
+        "margin_cap_percent": 40
+      }
+    }
+  ],
+  "selection_sha256": "a1d7ca84bbec3e2baa78032e0df937a5f05664bc39f616946b0747ce870bcd45",
+  "goal_reached": false,
+  "note": "Retrospective independent regime check; periods precede development."
+}

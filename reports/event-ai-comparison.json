@@ -1,0 +1,15 @@
+{
+  "status": "NOT_EVALUABLE",
+  "mode": "OFFLINE",
+  "paid_requests_allowed": false,
+  "api_requests_in_this_implementation": 0,
+  "api_cost_usd_in_this_implementation": 0,
+  "ai_incremental_profit_usd": null,
+  "arms": null,
+  "reason": "Live AI responses are unavailable under the user's offline-only instruction. Historical paired event and execution evidence has not been supplied.",
+  "next_evidence": [
+    "Frozen point-in-time event cases and model answers recorded before entry",
+    "Closed public price and funding histories for each completed horizon",
+    "Complete API expense ledger, including failed requests"
+  ]
+}
