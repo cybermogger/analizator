@@ -523,6 +523,14 @@ research:
     maximum_liquidity_participation: 0.05
     minimum_fill_fraction: 0.25
 
+event_ai:
+  allow_paid_requests: false
+  model: ""
+  total_budget_usd: 0
+  input_usd_per_million: 0
+  output_usd_per_million: 0
+  maximum_cases_per_day: 500
+
 paper:
   # Phase 5 is deliberately shadow-only. Any other mode is rejected at startup.
   shadow_mode: true

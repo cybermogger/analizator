@@ -344,6 +344,17 @@ async function refreshAudit(){
   try{
     const response=await fetch('/api/signal-audit',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     if(!response.ok)throw Error(response.status);const data=await response.json();host.replaceChildren();
+    try{
+      const aiResponse=await fetch('/api/event-ai',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+      if(aiResponse.ok){
+        const ai=await aiResponse.json();
+        host.append(el('h3','','События и ИИ · сравнение'),
+          el('p','',ai.mode==='OFFLINE'?'Офлайн-режим. Платные запросы выключены.':'Режим API включён.'),
+          el('p','',`Снимков кандидатов ${ai.cases||0} · ответов ИИ ${ai.reviews||0} · запросов API ${ai.api_calls||0} · учтённые расходы $${Number(ai.api_cost_usd||0).toFixed(4)}`),
+          el('p','',ai.note||'Сравнение ещё не готово.'));
+        const download=el('a','','Скачать данные эксперимента');download.href='/api/event-ai/export';host.append(download);
+      }
+    }catch{host.append(el('p','warning','Статус событийного эксперимента временно недоступен.'));}
     if(!data.test){host.append(el('p','',data.note||'Проверка ещё выполняется.'));return;}
     if(data.swing_research){
       const swing=data.swing_research;

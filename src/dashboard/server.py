@@ -167,6 +167,18 @@ def create_dashboard_app(service: Any) -> web.Application:
         report=json.loads(await asyncio.to_thread(path.read_text,encoding='utf-8'))
         return web.json_response(report,headers={'Cache-Control':'no-store'})
 
+    async def event_ai_status(request: web.Request) -> web.Response:
+        engine=getattr(service,"event_ai",None)
+        return web.json_response(engine.status() if engine else {"mode":"UNAVAILABLE"},
+                                 headers={"Cache-Control":"no-store"})
+
+    async def event_ai_export(request: web.Request) -> web.Response:
+        engine=getattr(service,"event_ai",None)
+        if not engine:
+            return web.json_response({"error":"unavailable"},status=503)
+        return web.json_response(engine.export(),headers={"Cache-Control":"no-store",
+            "Content-Disposition":'attachment; filename="event-ai-evidence.json"'})
+
     async def health(request: web.Request) -> web.Response:
         from collections import Counter
         from src.util.redaction import redact_sensitive_text
@@ -191,6 +203,8 @@ def create_dashboard_app(service: Any) -> web.Application:
     app.router.add_get('/api/x-status',x_status)
     app.router.add_get('/api/health',health)
     app.router.add_get('/api/signal-audit',signal_audit)
+    app.router.add_get('/api/event-ai',event_ai_status)
+    app.router.add_get('/api/event-ai/export',event_ai_export)
     return app
 
 

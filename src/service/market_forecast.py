@@ -256,6 +256,12 @@ class MarketForecastService:
         for horizon in HORIZONS:
             f = self.forecast(card,horizon,now)
             if f["probabilities"] is None: continue
+            event_ai=getattr(self,"event_ai",None)
+            if event_ai is not None:
+                try:
+                    event_ai.capture(card,f,now)
+                except Exception:
+                    event_ai.last_error="CAPTURE_FAILED"
             cadence = max(60_000, int(self.cfg.get("snapshot_cadence_seconds", 300))*1000)
             identity = hashlib.sha256(f"{f['model_version']}|{f['instrument_id']}|{horizon}|{now//cadence}".encode()).hexdigest()
             inserted = self.storage.execute("INSERT OR IGNORE INTO market_forecasts_v1 VALUES(?,?,?,?,?,?)",

@@ -108,6 +108,9 @@ class AnalyzerService:
             self._send_once if self.telegram.configured and alert_cfg.get("enabled", False) else None,
         )
         self.market_analysis.forecasts = self.market_forecasts
+        from .event_ai import EventAIService
+        self.event_ai = EventAIService(self.storage,self.events,config.get("event_ai",{}))
+        self.market_forecasts.event_ai = self.event_ai
         self.multi_asset_alerts = MultiAssetAlertService(
             self.storage, alert_cfg.get("multi_asset", {}), self._send_once,
             excluded_bases=config["market"]["assets"],

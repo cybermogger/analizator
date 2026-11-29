@@ -67,6 +67,8 @@ async def run_daemon(service: AnalyzerService) -> None:
     ws_task = asyncio.create_task(service.websocket.run_forever(), name="hyperliquid-websocket")
     multi_venue_task = asyncio.create_task(service.market_data.run_forever(), name="multi-venue-market-data")
     event_task = asyncio.create_task(service.events.run_forever(), name="event-intelligence")
+    event_ai=getattr(service,"event_ai",None)
+    event_ai_task=asyncio.create_task(event_ai.run_forever(),name="event-ai-review") if event_ai else None
     onchain_task = asyncio.create_task(service.onchain.run_forever(), name="onchain-intelligence")
     new_token_task = asyncio.create_task(service.new_token_alerts.run_forever(service.onchain),
         name="new-token-reports") if service.telegram.configured and service.config.get("alerts", {}).get("enabled", False) else None
@@ -140,6 +142,10 @@ async def run_daemon(service: AnalyzerService) -> None:
         ws_task.cancel()
         multi_venue_task.cancel()
         event_task.cancel()
+        if event_ai_task is not None:
+            event_ai_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await event_ai_task
         onchain_task.cancel()
         if new_token_task is not None:
             new_token_task.cancel()
