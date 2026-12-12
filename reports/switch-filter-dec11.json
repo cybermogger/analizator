@@ -1,0 +1,85 @@
+{
+  "start_capital_usdt": 1000,
+  "switch_cost_per_side_bps": 8.0,
+  "execution_cost_per_side_bps": 8.0,
+  "forecast_hours": 12,
+  "periods": {
+    "fresh": {
+      "start_utc": "2026-12-11 00:00:00+00:00",
+      "end_utc": "2026-12-12 00:00:00+00:00",
+      "baseline": {
+        "pnl": -5.365938502252561,
+        "balance": 994.6340614977474,
+        "costs": 2.001751494238229,
+        "funding": -0.001659264528513782,
+        "turnover": 2502.189367797786,
+        "drawdown_percent": 0.5365938502252532,
+        "rebalance_candidates": 1,
+        "blocked_rebalances": 0
+      },
+      "cost_filter": {
+        "pnl": -5.365938502252561,
+        "balance": 994.6340614977474,
+        "costs": 2.001751494238229,
+        "funding": -0.001659264528513782,
+        "turnover": 2502.189367797786,
+        "drawdown_percent": 0.5365938502252532,
+        "rebalance_candidates": 1,
+        "blocked_rebalances": 0
+      }
+    },
+    "retrospective_november": {
+      "start_utc": "2026-11-01 00:00:00+00:00",
+      "end_utc": "2026-12-01 00:00:00+00:00",
+      "baseline": {
+        "pnl": -5.539248907926776,
+        "balance": 994.4607510920732,
+        "costs": 53.2714063254098,
+        "funding": 1.0514361654033302,
+        "turnover": 66589.25790676227,
+        "drawdown_percent": 3.1588526032494846,
+        "rebalance_candidates": 59,
+        "blocked_rebalances": 0
+      },
+      "cost_filter": {
+        "pnl": -5.566091175589008,
+        "balance": 994.433908824411,
+        "costs": 53.26617879828922,
+        "funding": 1.051496897959829,
+        "turnover": 66582.7234978615,
+        "drawdown_percent": 3.157372658180513,
+        "rebalance_candidates": 59,
+        "blocked_rebalances": 2
+      }
+    }
+  },
+  "pre_download_code_sha256": "906787e48866000fd0fe7e7385d076b2e1aaab65432a11d65f8efa8639496b2d",
+  "input_sha256": {
+    "ADAUSDT-fundingRate-fresh.json": "abfc08625ce8979cf99fa5cd2683025cafda803da1e1c8fbabca46ace884c5cc",
+    "ADAUSDT-klines-fresh.json": "5873ca635a9b42b0d62fbd5d765dc4a2fdbb7d30efdebbe97e82287d6563bc5d",
+    "AVAXUSDT-fundingRate-fresh.json": "ae34b8364c40cdcd2dc6bdeb73645ab3c66b3c00595196e46135887525973909",
+    "AVAXUSDT-klines-fresh.json": "3687d8f9804f24ee280f39f8eac3d3279b8c73f7712292d8d47853c6633d0865",
+    "BNBUSDT-fundingRate-fresh.json": "a84661be5ffad6cec6f022d79493fbd3076b8f418b1f941be4303c0314dc7d38",
+    "BNBUSDT-klines-fresh.json": "5d266b867a6f75bf1d5cf8d654b6fe1407eea804c30f67fd3f69ad538fd56597",
+    "BTCUSDT-fundingRate-fresh.json": "38f5e1dd1ab0aef8e7b9020cb125b58878ff4d2cabba74bad038e1bd8c3ad073",
+    "BTCUSDT-klines-fresh.json": "abd7a6cf30477ca62dd242baa7bc7895fdc7628e6602688fe0cae1c2fc84e57f",
+    "DOGEUSDT-fundingRate-fresh.json": "9a4afeec22a786087fb95f97a964051dccef6992e40ba44d70185cbe122f3d5d",
+    "DOGEUSDT-klines-fresh.json": "4d0afc4e67543b63d176807f0e5605a6e193294da3fdb280c76e78fce71fe5dc",
+    "DOTUSDT-fundingRate-fresh.json": "eb8208afc49b207446a550dcbab6392c516a78baa3afecd7a1b301a3a9034555",
+    "DOTUSDT-klines-fresh.json": "736cb0a7a96f11ff2f53eececf91ff45de8e2807d711ed0987cb8635ed2f36b9",
+    "ETHUSDT-fundingRate-fresh.json": "9689e916aa20b2c643202def2b3bc35c843e908dc031120e117c015682d45f7f",
+    "ETHUSDT-klines-fresh.json": "88d73854ba3d04c80695e25c7952fae37d9739207148f162e4eb4e2b6519fe8e",
+    "LINKUSDT-fundingRate-fresh.json": "f5d3350630766e2a839a0a40a5ee229c6e248f6c39f53cd593296e6782f9f5b1",
+    "LINKUSDT-klines-fresh.json": "69e5ddd605ecc784b704b3b1ea36aa31cb599fcb1710ca5a543976aae79c2851",
+    "LTCUSDT-fundingRate-fresh.json": "1cfa48d46c1630427ddd4d234bb76d2ec24b361d432782754de69d4c2d2740fa",
+    "LTCUSDT-klines-fresh.json": "2cbe80b2de2a14dd3ed8cf8e749126c329c02c5844bf2a1c369644ae34acfa35",
+    "SOLUSDT-fundingRate-fresh.json": "139c7846905dc306697c6ff6577221078d010ee0612e50325e4f299e410cb3d7",
+    "SOLUSDT-klines-fresh.json": "1d4a7c6c174b499cec6b7da3d4cd226ac033b5d8d360268d1efb282788e35855",
+    "SUIUSDT-fundingRate-fresh.json": "b4ae8e6b3b8e4b6da05382cd7eb6109571d549e2c9c3f6b10db3c8a25d34424d",
+    "SUIUSDT-klines-fresh.json": "f3e190a840849d516be3b6d23cb071248c14e94fdc62d4ee154bc86887f29cf4",
+    "XRPUSDT-fundingRate-fresh.json": "587f05f7d19935c060f248a78b271345d090bc98fce0fe685e2c4f5daa1d43ee",
+    "XRPUSDT-klines-fresh.json": "03bc1e5ea59dc076df45b86885fb026c5bcf936bebe28f6a465939a0605f264f"
+  },
+  "drawdown_basis": "Marked to market at 4h boundaries, including execution costs and funding",
+  "fresh_data_source": "Binance USD-M public klines and fundingRate REST endpoints"
+}

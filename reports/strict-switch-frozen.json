@@ -1,0 +1,272 @@
+{
+  "threshold_bps": 64,
+  "executions_cost_bps": 8.0,
+  "selection": "At least one blocked rotation; maximize worst monthly PnL; ties use lower threshold",
+  "source_sha256": "b2cb9ab58b0839437f832f51a40f7667cdc26bb14e8cc89382e89dad267adb21",
+  "trials": [
+    {
+      "threshold_bps": 12,
+      "months": {
+        "2026-09-01": {
+          "pnl": -29.8785350648825,
+          "balance": 970.1214649351175,
+          "costs": 58.93219283485209,
+          "funding": 0.31342676887468013,
+          "turnover": 73665.2410435651,
+          "drawdown_percent": 10.273610102570185,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 2,
+          "blocked_rotations": 2,
+          "blocked_orders": 13,
+          "executed_orders": 348
+        },
+        "2026-10-01": {
+          "pnl": -50.63570882457691,
+          "balance": 949.3642911754231,
+          "costs": 57.23212860515869,
+          "funding": -0.030183776417206785,
+          "turnover": 71540.16075644837,
+          "drawdown_percent": 6.354496407203558,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 3,
+          "blocked_rotations": 0,
+          "blocked_orders": 12,
+          "executed_orders": 351
+        }
+      },
+      "worst_pnl": -50.63570882457691,
+      "blocked_rotations": 2
+    },
+    {
+      "threshold_bps": 16,
+      "months": {
+        "2026-09-01": {
+          "pnl": -33.62619678975648,
+          "balance": 966.3738032102435,
+          "costs": 58.32976890024929,
+          "funding": 0.2999620632629343,
+          "turnover": 72912.21112531163,
+          "drawdown_percent": 10.273610102570085,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 3,
+          "blocked_rotations": 3,
+          "blocked_orders": 18,
+          "executed_orders": 343
+        },
+        "2026-10-01": {
+          "pnl": -50.63570882457691,
+          "balance": 949.3642911754231,
+          "costs": 57.23212860515869,
+          "funding": -0.030183776417206785,
+          "turnover": 71540.16075644837,
+          "drawdown_percent": 6.354496407203558,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 3,
+          "blocked_rotations": 0,
+          "blocked_orders": 12,
+          "executed_orders": 351
+        }
+      },
+      "worst_pnl": -50.63570882457691,
+      "blocked_rotations": 3
+    },
+    {
+      "threshold_bps": 24,
+      "months": {
+        "2026-09-01": {
+          "pnl": 46.76794888533027,
+          "balance": 1046.7679488853303,
+          "costs": 58.85846579434361,
+          "funding": 0.31553677960829674,
+          "turnover": 73573.08224292952,
+          "drawdown_percent": 9.297836469471243,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 8,
+          "blocked_rotations": 8,
+          "blocked_orders": 47,
+          "executed_orders": 315
+        },
+        "2026-10-01": {
+          "pnl": -49.64528898638878,
+          "balance": 950.3547110136112,
+          "costs": 52.197148391226186,
+          "funding": -0.04639912283469347,
+          "turnover": 65246.43548903271,
+          "drawdown_percent": 6.256801175375748,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 7,
+          "blocked_rotations": 5,
+          "blocked_orders": 40,
+          "executed_orders": 325
+        }
+      },
+      "worst_pnl": -49.64528898638878,
+      "blocked_rotations": 13
+    },
+    {
+      "threshold_bps": 32,
+      "months": {
+        "2026-09-01": {
+          "pnl": 60.15442738325123,
+          "balance": 1060.1544273832512,
+          "costs": 52.48277293009447,
+          "funding": 0.04866063766739305,
+          "turnover": 65603.4661626181,
+          "drawdown_percent": 7.578476200200212,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 14,
+          "blocked_rotations": 14,
+          "blocked_orders": 84,
+          "executed_orders": 277
+        },
+        "2026-10-01": {
+          "pnl": -33.30025381155724,
+          "balance": 966.6997461884428,
+          "costs": 42.077255471668984,
+          "funding": -0.09429560365711512,
+          "turnover": 52596.56933958623,
+          "drawdown_percent": 6.0091343701632045,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 20,
+          "blocked_rotations": 15,
+          "blocked_orders": 116,
+          "executed_orders": 245
+        }
+      },
+      "worst_pnl": -33.30025381155724,
+      "blocked_rotations": 29
+    },
+    {
+      "threshold_bps": 48,
+      "months": {
+        "2026-09-01": {
+          "pnl": 136.04537372568916,
+          "balance": 1136.0453737256892,
+          "costs": 43.214400771433084,
+          "funding": -0.021944479104900445,
+          "turnover": 54018.000964291365,
+          "drawdown_percent": 6.108739209614178,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 23,
+          "blocked_rotations": 23,
+          "blocked_orders": 140,
+          "executed_orders": 217
+        },
+        "2026-10-01": {
+          "pnl": -32.74822287577513,
+          "balance": 967.2517771242249,
+          "costs": 26.385577240689088,
+          "funding": 0.35488621848224894,
+          "turnover": 32981.97155086136,
+          "drawdown_percent": 7.723946528295,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 35,
+          "blocked_rotations": 31,
+          "blocked_orders": 208,
+          "executed_orders": 158
+        }
+      },
+      "worst_pnl": -32.74822287577513,
+      "blocked_rotations": 54
+    },
+    {
+      "threshold_bps": 64,
+      "months": {
+        "2026-09-01": {
+          "pnl": 41.94803439240013,
+          "balance": 1041.9480343924001,
+          "costs": 29.740004649533184,
+          "funding": 0.14996462839142194,
+          "turnover": 37175.00581191648,
+          "drawdown_percent": 8.189312218841815,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 34,
+          "blocked_rotations": 32,
+          "blocked_orders": 200,
+          "executed_orders": 150
+        },
+        "2026-10-01": {
+          "pnl": -31.956398778776816,
+          "balance": 968.0436012212232,
+          "costs": 10.2451451463606,
+          "funding": 0.06081824127889997,
+          "turnover": 12806.431432950749,
+          "drawdown_percent": 6.504602680253136,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 51,
+          "blocked_rotations": 50,
+          "blocked_orders": 297,
+          "executed_orders": 63
+        }
+      },
+      "worst_pnl": -31.956398778776816,
+      "blocked_rotations": 82
+    },
+    {
+      "threshold_bps": 96,
+      "months": {
+        "2026-09-01": {
+          "pnl": -31.51793740746291,
+          "balance": 968.4820625925371,
+          "costs": 9.734945054650701,
+          "funding": 0.011375526692988816,
+          "turnover": 12168.681318313375,
+          "drawdown_percent": 12.004475042951713,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 51,
+          "blocked_rotations": 49,
+          "blocked_orders": 311,
+          "executed_orders": 52
+        },
+        "2026-10-01": {
+          "pnl": -52.2180849709348,
+          "balance": 947.7819150290652,
+          "costs": 5.886566149914916,
+          "funding": 0.7047081875747142,
+          "turnover": 7358.207687393645,
+          "drawdown_percent": 8.822681876787042,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 57,
+          "blocked_rotations": 57,
+          "blocked_orders": 336,
+          "executed_orders": 32
+        }
+      },
+      "worst_pnl": -52.2180849709348,
+      "blocked_rotations": 106
+    },
+    {
+      "threshold_bps": 128,
+      "months": {
+        "2026-09-01": {
+          "pnl": -52.41119186334868,
+          "balance": 947.5888081366513,
+          "costs": 6.88417165003062,
+          "funding": 0.5399251449523207,
+          "turnover": 8605.214562538276,
+          "drawdown_percent": 10.134543374168514,
+          "rebalance_candidates": 59,
+          "blocked_rebalances": 55,
+          "blocked_rotations": 55,
+          "blocked_orders": 334,
+          "executed_orders": 30
+        },
+        "2026-10-01": {
+          "pnl": -41.23266783008921,
+          "balance": 958.7673321699108,
+          "costs": 2.279429223174331,
+          "funding": -0.12306012578160172,
+          "turnover": 2849.286528967913,
+          "drawdown_percent": 8.209650259734612,
+          "rebalance_candidates": 61,
+          "blocked_rebalances": 60,
+          "blocked_rotations": 58,
+          "blocked_orders": 342,
+          "executed_orders": 13
+        }
+      },
+      "worst_pnl": -52.41119186334868,
+      "blocked_rotations": 113
+    }
+  ]
+}
