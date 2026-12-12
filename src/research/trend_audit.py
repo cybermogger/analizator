@@ -10,12 +10,12 @@ from .daily_history import archive, MONTHS, SYMBOLS
 from .daily_trend import fingerprint, load_history, select, SIDE_COST, targets
 
 
-def settlement_data(folder):
+def settlement_data(folder, first_month='2024-01'):
     prices, rates = {}, {}
     for symbol in SYMBOLS:
         bars, payments = [], []
         for month in MONTHS:
-            if month < '2024-01':
+            if month < first_month:
                 continue
             bars.append(pd.read_csv(archive(folder, symbol, month, '8h'), header=None, usecols=[0, 1]))
             payments.append(pd.read_csv(archive(folder, symbol, month, 'fundingRate')))
@@ -26,14 +26,14 @@ def settlement_data(folder):
         history = pd.concat(payments)
         history.index = pd.to_datetime(history.calc_time, unit='ms', utc=True).dt.round('8h')
         rates[symbol] = history.last_funding_rate
-    expected = pd.date_range('2024-01-01', '2026-11-30 16:00', freq='8h', tz='UTC')
+    expected = pd.date_range(first_month + '-01', '2026-11-30 16:00', freq='8h', tz='UTC')
     for series in (*prices.values(), *rates.values()):
         if not series.index.equals(expected) or not np.isfinite(series).all():
             raise ValueError('Settlement history incomplete')
     return pd.DataFrame(prices), pd.DataFrame(rates)
 
 
-def account(prices, rates, signals, start, end, multiplier=1):
+def account(prices, rates, signals, start, end, multiplier=1, *, weekday=0):
     stamps = prices.loc[pd.Timestamp(start, tz='UTC'):pd.Timestamp(end, tz='UTC')].index
     quantity = np.zeros(len(prices.columns))
     equity = peak = 1000.
@@ -46,7 +46,7 @@ def account(prices, rates, signals, start, end, multiplier=1):
             equity += float(quantity @ (current - previous)) - paid
             carry -= paid
         previous = current
-        if i == len(stamps)-1 or (stamp.weekday() == 0 and stamp.hour == 0):
+        if i == len(stamps)-1 or (stamp.weekday() == weekday and stamp.hour == 0):
             desired = np.zeros_like(quantity)
             if i != len(stamps)-1:
                 desired = signals.loc[stamp].to_numpy() * equity / current
