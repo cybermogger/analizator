@@ -3,60 +3,272 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e13">
-  <title>Analizator — market terminal</title>
-  <link rel="stylesheet" href="/app.css?v=profit4">
-  <script src="/app.js?v=profit4" defer></script>
+  <meta name="theme-color" content="#070709">
+  <title>Analizator — Портфель BTC и ETH</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23a486ff' d='M1 31 16 4h6L9 31zm13 0 10-18 11 18h-9l-2-5h-7z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app.css?v=signals-3">
+  <link rel="stylesheet" href="/paper.css?v=orders-2">
+  <script src="/app.js?v=signals-3" defer></script>
+  <script src="/paper.js?v=orders-2" defer></script>
 </head>
 <body>
-  <div class="ambient" aria-hidden="true"></div><div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></symbol>
+    <symbol id="i-signals" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 7a6.5 6.5 0 0 0 0 10M16 7a6.5 6.5 0 0 1 0 10M5 4a10.5 10.5 0 0 0 0 16M19 4a10.5 10.5 0 0 1 0 16"/></symbol>
+    <symbol id="i-best" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5m-4 2v6m-5 0h10"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 9V7H5a2 2 0 0 1-.5-3.94L17 2v5M3 5v13c0 1.1.9 2 2 2h15v-4"/><path d="M17 11h4v5h-4a2.5 2.5 0 0 1 0-5Z"/></symbol>
+    <symbol id="i-overview" viewBox="0 0 24 24"><path d="M3 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM14 4q0-1 1-1h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1zM3 15q0-1 1-1h5q1 0 1 1v5q0 1-1 1H4q-1 0-1-1zM14 15q0-1 1-1h5q1 0 1 1v5q0 1-1 1h-5q-1 0-1-1z"/></symbol>
+    <symbol id="i-forecast" viewBox="0 0 24 24"><path d="M3 18l6-7 4 3 8-10m-7 0h7v7"/></symbol>
+    <symbol id="i-market" viewBox="0 0 24 24"><path d="M5 4v3m0 9v4m-2-13h4v9H3zm9-5v7m0 6v5m-2-11h4v6h-4zm9-6v2m0 7v5m-2-12h4v7h-4z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.08 6.32 6.92 1-5 4.88 1.18 6.87L12 17.82l-6.18 3.25L7 14.2 2 9.32l6.92-1z"/></symbol>
+    <symbol id="i-verify" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8.5 11.5l2.4 2.4 4.9-5"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M5 5V3h16v16q0 2-2 2H5q-2 0-2-2V8h4v11q0 2-2 2m6-14h6m-6 4h6m-6 4h4"/></symbol>
+    <symbol id="i-token" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10m-5-17 9.5 5.2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M4 3h5l11 18h-5zM4 21l6.3-7.5m3.3-4L19 3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2M5 10h14q1 0 1 1v9q0 1-1 1H5q-1 0-1-1v-9q0-1 1-1zm7 4v3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 10A8.5 8.5 0 0 0 6 6L3 9m0-5v5h5m-4.5 5A8.5 8.5 0 0 0 18 18l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><path d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 8h4m4 0h10M3 16h10m4 0h4M11 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 5l14 14M6 19h13V6"/></symbol>
+    <symbol id="i-flat" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  </svg>
+  <a class="skip" href="#overview">К портфелю</a>
   <div class="shell">
-    <aside class="rail" aria-label="Навигация">
-      <a class="brand" href="/" aria-label="Analizator, на главную"><span class="brand-mark">A<span>.</span></span><span class="brand-word">ANALIZATOR</span></a>
-      <div class="rail-label">ЛИЧНЫЙ ТЕРМИНАЛ</div>
-      <nav>
-        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Обзор </a>
-        <a class="nav-link" href="#forecast-panel"><span class="nav-icon">◈</span> Прогнозы </a>
-        <a class="nav-link" href="#markets"><span class="nav-icon">◈</span> Рынки </a>
-        <a class="nav-link" href="#events"><span class="nav-icon">✳</span> События </a>
-        <a class="nav-link" href="#candidates"><span class="nav-icon">◎</span> Новые токены </a>
+    <button id="scrim" aria-label="Закрыть меню" hidden></button>
+    <aside class="rail" id="rail" aria-label="Боковая панель">
+      <div class="brand-row">
+        <a class="brand" href="#overview" aria-label="Analizator, на главную">
+          <svg width="35" height="34" viewBox="0 0 36 34" aria-hidden="true">
+            <path fill="#b9a2ff" d="M.6 30 15.8 3h8L8.7 30z"/>
+            <path fill="#8662ff" d="M13.2 30 24.7 9.4 36 30h-8l-3.3-6.4-3.5 6.4z"/>
+          </svg><span>Analizator</span>
+        </a>
+        <button id="menu-close" class="icon-button mobile" aria-label="Закрыть меню"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+      <nav aria-label="Разделы терминала">
+        <h2>Стратегия</h2>
+        <button class="nav-link" data-tab="overview" aria-controls="strategy-panel" aria-pressed="true" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-overview"></use></svg><span class="nav-label">Портфель</span>
+        </button>
+        <button class="nav-link" data-tab="signals" aria-controls="signals-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-signals"></use></svg><span class="nav-label">Сигналы</span>
+        </button>
+        <button class="nav-link" data-tab="best" aria-controls="best-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-best"></use></svg><span class="nav-label">Лучший сигнал</span>
+        </button>
+        <button class="nav-link" data-tab="paper" aria-controls="paper-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg><span class="nav-label">Демо-торговля</span>
+        </button>
+        <button class="nav-link" data-tab="audit" aria-controls="audit-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-verify"></use></svg><span class="nav-label">Бэктест</span>
+        </button>
+        <h2>Рынок</h2>
+        <button class="nav-link" data-tab="insights" aria-controls="insights" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-forecast"></use></svg><span class="nav-label">Обзор рынка</span>
+        </button>
+        <button class="nav-link" data-tab="quotes" aria-controls="forecast-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-market"></use></svg><span class="nav-label">Котировки</span>
+        </button>
+        <button class="nav-link" data-tab="favorites" aria-controls="forecast-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span class="nav-label">Избранное</span><span class="count" id="favorite-count">0</span>
+        </button>
+        <button class="nav-link" data-tab="markets" aria-controls="markets" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-pulse"></use></svg><span class="nav-label">Карта рынков</span>
+        </button>
+        <h2>Мониторинг</h2>
+        <button class="nav-link" data-tab="events" aria-controls="events" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg><span class="nav-label">События</span><span class="count" id="event-count">0</span>
+        </button>
+        <button class="nav-link" data-tab="candidates" aria-controls="candidates" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-token"></use></svg><span class="nav-label">Новые токены</span>
+        </button>
+        <button class="nav-link" data-tab="x" aria-controls="x-panel" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg><span class="nav-label">X / Twitter</span>
+        </button>
       </nav>
-      <div class="rail-bottom"><span class="pulse"></span><span>Локальный терминал<br><small>Только чтение · без сделок</small></span></div>
+      <div class="rail-bottom">
+        <div class="sources"><h2>Источники</h2><div id="provider-list">Проверяем связь…</div></div>
+        <div class="read-only"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Без реальных ордеров</div>
+      </div>
     </aside>
     <main id="overview">
-      <header class="topbar"><div class="crumb">ЛИЧНЫЙ ТЕРМИНАЛ <span>/</span> ОБЗОР РЫНКА</div><div class="top-actions"><span id="clock">—</span><span id="connection" class="connection">ОЖИДАНИЕ ДАННЫХ</span></div></header>
-      <div class="workspace-tabs" role="tablist" aria-label="Раздел терминала"><button role="tab" aria-selected="true" data-tab="market">Рынок</button><button role="tab" aria-selected="false" data-tab="best">Лучший сигнал</button><button role="tab" aria-selected="false" data-tab="x">X / Twitter</button><button role="tab" aria-selected="false" data-tab="audit">Проверка сигналов</button></div>
-      <section id="best-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">МАКСИМАЛЬНАЯ ОЦЕНКА</div><h2>Лучший сигнал сейчас</h2><p>Максимальный LONG или SHORT среди свежих инструментов на 1h и 2h. Лидер меняется автоматически. Высокий процент сам по себе не означает допуск ко входу.</p></div></div><div id="best-content" class="best-content" aria-live="polite">Получаем оценки…</div></section>
-      <section id="audit-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">ПРОВЕРКА ВНЕ ОБУЧЕНИЯ</div><h2>Качество сигналов на истории</h2><p>Комиссии на вход и выход, стопы, проскальзывание и реальные ставки funding. Прибыль на маржу отделена от доходности счёта.</p></div></div><div id="audit-content" class="audit-content">Загружаем результаты…</div></section>
-      <section id="x-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">СОЦИАЛЬНЫЙ КОНТЕКСТ</div><h2>X / Twitter</h2><p>100 источников для мониторинга. Идентичность проверяется отдельно; публикации не изменяют торговые вероятности автоматически.</p></div></div><p id="x-state" class="estimate-note">Проверяем подключение…</p><div id="x-accounts" class="x-accounts"></div></section>
-      <section class="hero">
-        <div><div class="eyebrow"><span class="live-dot"></span> MARKET INTELLIGENCE</div>
-        <h1>Весь фокус.<br><em>На рынке.</em></h1>
-        <p>Выбирай актив. Сравнивай сценарии. Следи за тем, что меняется.</p>
-        <div class="hero-foot"><span id="updated">Получаем данные…</span><span class="hero-sep"></span><span>Реальные котировки · экспериментальные оценки</span></div></div>
-        <div class="hero-art" aria-hidden="true"><div class="radar-ring r1"></div><div class="radar-ring r2"></div><div class="radar-ring r3"></div><div class="radar-sweep"></div><div class="radar-core">A<span>LIVE RADAR</span></div><i class="radar-point p1"></i><i class="radar-point p2"></i><i class="radar-point p3"></i></div>
+      <header class="topbar">
+        <button class="icon-button mobile" id="menu" aria-label="Открыть меню" aria-controls="rail" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+        <button type="button" class="icon-button" id="rail-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="rail" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#i-sidebar"></use></svg></button>
+        <h1 id="page-title" tabindex="-1">Портфель</h1>
+        <div class="top-actions">
+          <span id="connection" class="connection pending">Загрузка</span>
+          <span class="clock"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><time id="clock">—</time></span>
+          <button type="button" class="icon-button" id="refresh" title="Обновить данные" aria-label="Обновить данные"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+        </div>
+      </header>
+      <section id="strategy-panel" class="panel" aria-label="Стратегия BTC и ETH">
+        <div class="strategy-header">
+          <div class="portfolio-switch" role="group" aria-label="Показать расчёт портфеля">
+            <button type="button" data-portfolio="balanced" aria-controls="strategy-data" aria-pressed="true">Balanced</button>
+            <button type="button" data-portfolio="dual" aria-controls="strategy-data" aria-pressed="false">Dual</button>
+          </div>
+          <span id="portfolio-role">Основной портфель</span>
+          <span id="strategy-status" role="status" class="wait">Проверяем данные…</span>
+        </div>
+        <div id="strategy-data" hidden>
+          <dl id="portfolio-summary"></dl>
+          <dl id="portfolio-ledger" aria-label="Результат с начала месяца"></dl>
+          <div id="positions" aria-label="Расчётные позиции BTC и ETH"></div>
+          <div class="portfolio-caption" id="mark-note"></div>
+          <div class="strategy-schedule">
+            <span id="settlement"></span>
+            <span id="rebalance"></span>
+          </div>
+          <details id="allocation">
+            <summary>Состав портфеля и расходы <svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></summary>
+            <div class="allocation-bar" id="allocation-bar" aria-hidden="true"></div>
+            <div id="books"></div>
+            <p class="strategy-note" id="portfolio-cost"></p>
+          </details>
+        </div>
+        <p id="strategy-message">Загружаем цены и ставки финансирования для BTC и ETH…</p>
+        <p class="strategy-note" id="simulation-note">Виртуальный расчёт с начала месяца по фьючерсам BTC и ETH. Реальные ордера не отправляются.</p>
       </section>
-      <section class="metrics" aria-label="Сводка">
-        <div class="metric"><span class="metric-label">ИНСТРУМЕНТЫ В ОБЗОРЕ</span><strong id="market-count">—</strong><small>Точные пары и площадки</small></div>
-        <div class="metric"><span class="metric-label">СОБЫТИЯ В ЛЕНТЕ</span><strong id="event-count">—</strong><small>С проверяемыми источниками</small></div>
-        <div class="metric accent"><span class="metric-label">СТАТУС СИСТЕМЫ</span><strong id="system-status">Ожидание</strong><small id="system-note">Подключение к локальному анализатору</small></div>
+      <section id="signals-panel" hidden aria-label="Сигналы стратегии и тренды рынка">
+        <div class="strategy-header">
+          <div class="portfolio-switch" role="group" aria-label="Источник сигналов">
+            <button type="button" data-signals="balanced" aria-controls="signal-data" aria-pressed="true">Balanced</button>
+            <button type="button" data-signals="dual" aria-controls="signal-data" aria-pressed="false">Dual</button>
+            <button type="button" data-signals="market" aria-controls="trend-data" aria-pressed="false">Тренды рынка</button>
+          </div>
+          <span id="signal-source"></span>
+          <span id="signal-time"></span>
+        </div>
+        <p id="signal-message" role="status">Загружаем сигналы…</p>
+        <div id="signal-data" hidden>
+          <div id="signal-cards"></div>
+          <div class="panel signal-log">
+            <div class="signal-heading">
+              <h2>История сигналов <span class="count" id="signal-count"></span></h2>
+              <span id="signal-month"></span>
+            </div>
+            <div id="signal-list"></div>
+            <p class="strategy-note">Виртуальные позиции с начала месяца. В журнал попадают только изменения объёма. Все отметки времени указаны в UTC.</p>
+          </div>
+          <div class="signal-next"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span id="signal-next"></span></div>
+        </div>
+        <div id="trend-data" class="panel signal-log" hidden>
+          <h2>Совпадение трендов</h2>
+          <p class="strategy-note">Отслеживаемые инструменты с одним направлением на 15 мин, 1 ч и 4 ч. Это рыночные наблюдения. Они не меняют позиции Balanced и Dual.</p>
+          <div id="trend-list"></div>
+        </div>
       </section>
-      <section id="forecast-panel" class="panel news-panel">
-        <div class="panel-head"><div><div class="section-kicker">СЦЕНАРИИ РЫНКА</div><h2>Твоя точка входа в анализ</h2><p>Одна карточка на тикер. Другие площадки и пары выбираются внутри карточки. Три сценария для каждого актива. Нейтральная оценка — тоже результат анализа. Условия входа появятся, когда пройдут фильтры.</p></div></div>
-        <div class="forecast-controls"><label>Найти монету<input id="forecast-search" type="search" placeholder="BTC, ETH, SOL…" autocomplete="off"></label><label>Инструмент<select id="forecast-instrument" aria-label="Монета и площадка"><option value="">Все инструменты</option></select></label><label>Горизонт<select id="forecast-horizon"><option value="5m">5 минут</option><option value="15m">15 минут</option><option value="1h" selected>1 час</option><option value="2h">2 часа</option></select></label></div>
-        <div class="forecast-toolbar"><div class="view-filters" role="group" aria-label="Фильтр прогнозов"><button type="button" data-filter="all" class="selected" aria-pressed="true">Все</button><button type="button" data-filter="perpetual" aria-pressed="false">Фьючерсы</button><button type="button" data-filter="spot" aria-pressed="false">Спот</button><button type="button" data-filter="favorites" aria-pressed="false">Избранное</button><button type="button" data-filter="ready" aria-pressed="false">Кандидаты</button></div><label class="sort-label">Порядок<select id="forecast-sort"><option value="strength">По преимуществу</option><option value="name">По алфавиту</option></select></label></div><p class="estimate-note">Цель ≥3% на маржу после расходов при 5×, прибыль/риск ≥2. Проценты сценариев не калиброваны. SHORT-сетапы доступны на фьючерсах.</p><p id="forecast-status" role="status" aria-live="polite">Ожидаем первый цикл анализа…</p>
+      <section id="best-panel" hidden aria-label="Рейтинг для демо-торговли">
+        <div class="pd-ranking">
+          <div class="pd-head">
+            <h2>Сигналы рынка <span class="count" id="best-count">0</span></h2>
+            <button type="button" class="pd-close" id="to-paper">Мой демосчёт</button>
+          </div>
+          <p class="strategy-note">Вверху пары с совпадением трендов на 15 мин, 1 ч и 4 ч, затем на двух интервалах. При равенстве первым идёт меньший спред. Рейтинг охватывает до 30 инструментов из расширенного анализа и не влияет на Balanced и Dual.</p>
+          <div class="pd-head pd-filters">
+            <div class="portfolio-switch" role="group" aria-label="Направление сигнала">
+              <button data-rank-side="all" aria-pressed="true">Все</button>
+              <button data-rank-side="long" aria-pressed="false">Лонг</button>
+              <button data-rank-side="short" aria-pressed="false">Шорт</button>
+            </div>
+            <label class="search-label"><svg class="icon" aria-hidden="true"><use href="#i-find"></use></svg><input type="search" id="best-search" placeholder="Найти монету" aria-label="Поиск по сигналам"></label>
+          </div>
+          <div id="best-list"></div>
+        </div>
+      </section>
+      <section id="paper-panel" hidden aria-label="Демо-торговля"></section>
+      <section id="audit-panel" class="panel" hidden>
+        <div class="panel-head"><div>
+          <div class="section-kicker">BINANCE USDⓈ-M · BTC / ETH · ФЬЮЧЕРСЫ</div>
+          <h2>Balanced и Dual на истории</h2>
+          <p id="history-period"></p>
+        </div></div>
+        <div id="audit-content">Загружаем результаты…</div>
+        <p class="strategy-note">Бэктест выполнен только для Binance USDⓈ-M. На Hyperliquid цены и ставки финансирования отличаются.</p>
+        <p class="strategy-note">Учтены комиссии, спред, проскальзывание и финансирование. Максимальная просадка учитывает реинвестирование и пики капитала на границах месяцев.</p>
+        <p class="strategy-note">Варианты подобраны на исторических данных. Положительный результат симуляции не гарантирует прибыль в будущем.</p>
+      </section>
+      <section id="x-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">СОЦИАЛЬНЫЙ КОНТЕКСТ</div><h2>X / Twitter</h2><p>Публикации источников не меняют оценки автоматически.</p></div></div><p id="x-state" class="estimate-note">Проверяем подключение…</p><div id="x-accounts" class="x-accounts"></div></section>
+      <section id="insights" hidden aria-label="Сводка рынка">
+        <article class="panel asset-panel" id="asset-panel">
+          <div class="asset-toolbar">
+            <div class="asset-pair">
+              <span id="asset-icon"></span>
+              <div><span class="pair-name"><b id="asset-name">Инструмент</b><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></span>
+                <span id="asset-source">Загрузка котировок</span></div>
+              <select id="asset-select" aria-label="Актив и биржа для графика"><option>Загрузка…</option></select>
+            </div>
+            <div class="range" role="group" aria-label="Период графика">
+              <button data-range="6" aria-pressed="false">30м</button>
+              <button data-range="12" aria-pressed="false">1ч</button>
+              <button data-range="24" aria-pressed="false">2ч</button>
+              <button data-range="0" aria-pressed="true">Все</button>
+            </div>
+            <button type="button" class="icon-button expand" id="expand-chart" aria-label="Увеличить график" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg></button>
+          </div>
+          <div class="quote-line"><strong id="asset-price">—</strong><span id="asset-move"></span><span id="asset-duration"></span></div>
+          <div class="plot" id="plot" tabindex="0" role="group" aria-label="График закрытий пятиминутных свечей. Стрелки вправо и влево перемещают курсор.">
+            <div id="graph"></div><output id="tooltip" hidden></output>
+          </div>
+        </article>
+        <article class="panel pulse-panel">
+          <div class="pulse-heading"><h2>Пульс рынка</h2>
+            <select id="trend-window" aria-label="Период изменения цены"><option value="15m">15 мин</option><option value="1h" selected>1 час</option><option value="2h">2 часа</option></select>
+          </div>
+          <div id="gauge" class="gauge">
+            <svg id="trend-ring" viewBox="0 0 300 160" aria-hidden="true"></svg>
+            <div class="gauge-label"><strong id="rise-share">—</strong><span id="rise-label">в росте</span></div>
+          </div>
+          <div class="trend-legend">
+            <div class="long"><span><svg class="icon" aria-hidden="true"><use href="#i-up"></use></svg> Рост</span><strong id="up-count">—</strong></div>
+            <div class="wait"><span><svg class="icon" aria-hidden="true"><use href="#i-flat"></use></svg> Боковик</span><strong id="flat-count">—</strong></div>
+            <div class="short"><span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg> Спад</span><strong id="down-count">—</strong></div>
+          </div>
+          <div class="trend-note" id="trend-note">Ожидаем свежие данные</div>
+        </article>
+      </section>
+      <section id="forecast-panel" hidden>
+        <div class="forecast-header">
+          <h2><span id="quotes-heading">Котировки</span> <span class="count" id="market-count">—</span></h2>
+          <div class="forecast-controls">
+            <label class="search-label"><svg class="icon" aria-hidden="true"><use href="#i-find"></use></svg><input type="search" id="forecast-search" placeholder="Найти монету" aria-label="Найти монету" autocomplete="off"></label>
+            <label class="horizon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><select id="forecast-horizon" aria-label="Период изменения цены на карточках"><option value="5m">5 минут</option><option value="15m">15 минут</option><option value="1h" selected>1 час</option><option value="2h">2 часа</option></select></label>
+            <button class="icon-button" id="show-options" aria-controls="options" aria-expanded="false" aria-label="Фильтры и сортировка" title="Фильтры и сортировка"><svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg></button>
+          </div>
+        </div>
+        <div id="options" hidden>
+          <label>Площадка<select id="forecast-instrument" aria-label="Монета и площадка"><option value="">Все инструменты</option></select></label>
+          <label>Сортировка<select id="forecast-sort"><option value="change">По изменению цены</option><option value="name">По алфавиту</option></select></label>
+          <button id="reset-options">Сбросить</button>
+        </div>
+        <div class="filter-row">
+          <div class="filter-tabs" role="group" aria-label="Фильтр котировок">
+            <button data-filter="all" aria-pressed="true">Все</button>
+            <button data-filter="perpetual" aria-pressed="false">Фьючерсы</button>
+            <button data-filter="spot" aria-pressed="false">Спот</button>
+            <button data-filter="favorites" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Избранное</button>
+          </div>
+          <span id="updated"></span>
+        </div>
+        <p id="forecast-status" role="status" aria-live="polite">Ожидаем котировки…</p>
         <div id="forecast-list" class="forecast-grid"></div>
       </section>
-      <section id="signals" class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">ЭКСПЕРИМЕНТ / СЕТАПЫ</div><h2>Виртуальные спотовые планы</h2><p>Только свежие спотовые планы с входом, стопом, целью и сроком действия. Виртуальные гипотезы, без доказанной прибыльности.</p></div><span class="section-pill">PAPER / SPOT</span></div><div id="signal-list" class="event-list"><div class="empty">Ожидание свежих сетапов…</div></div></section>
-      <section id="paper-journal" class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">PAPER TRADING / ЖУРНАЛ</div><h2>Что стало с сетапами</h2><p>Последние 20 экспериментальных спотовых планов. Открытие и закрытие виртуальны; результат после модельных издержек показан только для закрытых. Статистика ещё не доказывает прибыльность.</p></div><span class="section-pill">БЕЗ ОРДЕРОВ</span></div><div id="paper-list" class="event-list"><div class="empty">Ожидание виртуальных планов…</div></div></section>
-      <section id="markets" class="panel market-panel">
-        <div class="panel-head"><div><div class="section-kicker">РЫНОЧНЫЕ ДАННЫЕ</div><h2>Карта рынков</h2><p>Наблюдения по отдельным инструментам. Рейтинг отражает полноту данных и согласованность трендов.</p></div><div class="market-tools"><label class="search-label"><span>⌕</span><input id="market-search" type="search" placeholder="Поиск монеты или пары" aria-label="Поиск монеты или пары"></label><select id="market-filter" aria-label="Тип рынка"><option value="all">Все рынки</option><option value="spot">Спот</option><option value="perp">Фьючерсы</option></select></div></div>
+      <section id="markets" hidden class="panel market-panel">
+        <div class="panel-head"><div><div class="section-kicker">РЫНОЧНЫЕ ДАННЫЕ</div><h2>Карта рынков</h2><p>Наблюдения по отдельным инструментам. Рейтинг отражает полноту данных и согласованность трендов.</p></div><div class="market-tools"><label class="search-label"><span><svg class="icon" aria-hidden="true"><use href="#i-find"></use></svg></span><input id="market-search" type="search" placeholder="Поиск монеты или пары" aria-label="Поиск монеты или пары"></label><select id="market-filter" aria-label="Тип рынка"><option value="all">Все рынки</option><option value="spot">Спот</option><option value="perp">Фьючерсы</option></select></div></div>
         <div class="table-scroll"><table><thead><tr><th>ИНСТРУМЕНТ</th><th>ЦЕНА</th><th>ТРЕНД 15М / 1Ч / 4Ч</th><th>ДАННЫЕ</th><th>НАБЛЮДЕНИЕ</th></tr></thead><tbody id="market-rows"><tr><td colspan="5" class="empty">Ожидание рыночных данных…</td></tr></tbody></table></div>
         <div class="panel-foot">Рейтинг наблюдения не является вероятностью роста или прибыли. Для исполнения нужна отдельная проверка ликвидности и издержек.</div>
       </section>
-      <section id="events" class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">КОНТЕКСТ</div><h2>События рынка</h2><p>Факты и первоисточники. Возможное влияние оценивается как сценарий, а не предсказание цены.</p></div><span class="section-pill">ПЕРВОИСТОЧНИКИ</span></div><div id="event-list" class="event-list"><div class="empty">Ожидание новостей…</div></div></section>
-      <section id="candidates" class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">ОНЧЕЙН</div><h2>Новые токены</h2><p>Точная сеть и контракт, подтверждённая ликвидность и риски. «На наблюдении» не означает рекомендацию купить.</p></div><span class="section-pill">ТОЧНЫЙ КОНТРАКТ</span></div><div id="candidate-list" class="event-list"><div class="empty">Ожидание проверенных ончейн-кандидатов…</div></div></section>
-      <footer>ANALIZATOR <span>·</span> Исследовательский терминал <span>·</span> Сигналы экспериментальны, реальные ордера не отправляются.</footer>
+      <section id="events" hidden class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">КОНТЕКСТ</div><h2>События рынка</h2><p>Факты и первоисточники. Возможное влияние оценивается как сценарий, а не предсказание цены.</p></div><span class="section-pill">ПЕРВОИСТОЧНИКИ</span></div><div id="event-list" class="event-list"><div class="empty">Ожидание новостей…</div></div></section>
+      <section id="candidates" hidden class="panel news-panel"><div class="panel-head"><div><div class="section-kicker">ОНЧЕЙН</div><h2>Новые токены</h2><p>Точная сеть и контракт, подтверждённая ликвидность и риски. «На наблюдении» не означает рекомендацию купить.</p></div><span class="section-pill">ТОЧНЫЙ КОНТРАКТ</span></div><div id="candidate-list" class="event-list"><div class="empty">Ожидание проверенных ончейн-кандидатов…</div></div></section>
+      <footer>Analizator · Исследовательский терминал · Реальные ордера не отправляются</footer>
     </main>
   </div>
 </body>

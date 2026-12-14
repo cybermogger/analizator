@@ -1,0 +1,24 @@
+{
+  "source": "monthly-calendar.json",
+  "source_sha256": "ca3913b4d7572a83f992215d46391086a50c336daec25372a6ab612e9347352e",
+  "history": {
+    "start": "2024-01",
+    "end": "2026-11",
+    "months": 35,
+    "balanced": {
+      "mean": 303.2992525260498,
+      "median": 209.04846339546293,
+      "worst": -198.8043821510147,
+      "losses": 5,
+      "continuous_dd": 48.96982916777715
+    },
+    "dual": {
+      "mean": 314.46071302035665,
+      "median": 201.7667693932146,
+      "worst": -129.66916118115046,
+      "losses": 7,
+      "continuous_dd": 55.10392318773227
+    }
+  },
+  "checksum": "48996f481b28c23fdd372ecdb4faab1f014109b3733117e4607f247388f01863"
+}

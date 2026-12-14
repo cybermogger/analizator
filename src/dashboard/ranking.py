@@ -1,6 +1,37 @@
 """Presentation ranking, not a model promotion or cross-venue asset merge."""
 import math
 
+
+def paper_signals(cards, quotes, now_ms):
+    """Rank observed trend agreement, keeping each executable market separate."""
+    frames = ("15m", "1h", "4h")
+    by_id = {q["instrument_id"]: q for q in quotes}
+    ranked = []
+    for card in cards:
+        q = by_id.get(card.get("instrument_id"))
+        stamp = card.get("observed_at_ms")
+        if (not q or card.get("observation_status") != "OBSERVED"
+                or type(stamp) is not int or not 0 <= now_ms - stamp < 180_000
+                or not q["received_at_ms"] <= now_ms < q["expires_at_ms"]
+                or any(card.get(k) != q[k] for k in ("base", "quote", "venue", "market_type"))):
+            continue
+        candles, quality = card.get("candles") or {}, card.get("candle_quality") or {}
+        if any(quality.get(tf, {}).get("status") != "FRESH" for tf in frames):
+            continue
+        trends = [candles.get(tf, {}).get("trend") for tf in frames]
+        if not all(t in ("UP", "DOWN", "FLAT") for t in trends):
+            continue
+        up, down = trends.count("UP"), trends.count("DOWN")
+        if max(up, down) < 2:
+            continue
+        spread = 20000 * (q["ask"] - q["bid"]) / (q["ask"] + q["bid"])
+        ranked.append(dict(instrument_id=q["instrument_id"], trends=trends,
+                           side="long" if up > down else "short", votes=max(up, down),
+                           spread_bps=spread, observed_at_ms=stamp,
+                           expires_at_ms=min(stamp + 180_000, q["expires_at_ms"])))
+    return sorted(ranked, key=lambda row: (-row["votes"], row["spread_bps"], row["instrument_id"]))
+
+
 def best_signal(rows, now_ms):
     ranked=[]
     for row in rows:

@@ -73,6 +73,9 @@ async def run_daemon(service: AnalyzerService) -> None:
     new_token_task = asyncio.create_task(service.new_token_alerts.run_forever(service.onchain),
         name="new-token-reports") if service.telegram.configured and service.config.get("alerts", {}).get("enabled", False) else None
     analysis_task = _start_market_analysis_worker(service)
+    calendar = getattr(service, "calendar_strategy", None)
+    calendar_task = (asyncio.create_task(calendar.run_forever(), name="btc-eth-calendar")
+                     if calendar is not None else None)
     command_task = asyncio.create_task(service.telegram_commands.run_forever(), name="telegram-commands")
     interval = float(service.config["service"]["analysis_interval_seconds"])
     health_every = float(service.config["service"]["health_interval_hours"]) * 3600
@@ -86,7 +89,14 @@ async def run_daemon(service: AnalyzerService) -> None:
             started = time.monotonic()
             cycle_error: str | None = None
             try:
-                await asyncio.wait_for(service.analysis_cycle(send_telegram=True), timeout=float(service.config["service"]["cycle_timeout_seconds"]))
+                if calendar_task is None:
+                    await asyncio.wait_for(service.analysis_cycle(send_telegram=True), timeout=float(service.config["service"]["cycle_timeout_seconds"]))
+                elif calendar_task.done():
+                    # Keep the heartbeat independent of a long historical backfill.
+                    log.error("calendar_worker_stopped")
+                    with contextlib.suppress(Exception, asyncio.CancelledError):
+                        calendar_task.result()
+                    calendar_task = asyncio.create_task(calendar.run_forever(), name="btc-eth-calendar")
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -114,7 +124,7 @@ async def run_daemon(service: AnalyzerService) -> None:
             if now - last_health >= health_every:
                 log.info("health", **service.health())
                 last_health = now
-            if retrain_settings.get("enabled", False) and retrain_task is None and now - last_retrain >= retrain_every:
+            if calendar is None and retrain_settings.get("enabled", False) and retrain_task is None and now - last_retrain >= retrain_every:
                 retrain_task = asyncio.create_task(_run_auto_retrain(service), name="quant-auto-retrain")
                 last_retrain = now
                 log.info("auto_retrain_started", timeout_seconds=retrain_settings.get("timeout_seconds", 900))
@@ -124,6 +134,10 @@ async def run_daemon(service: AnalyzerService) -> None:
                 retrain_task = None
             await asyncio.sleep(max(1.0, interval - (time.monotonic() - started)))
     finally:
+        if calendar_task is not None:
+            calendar_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await calendar_task
         if dashboard_runner is not None:
             await dashboard_runner.cleanup()
         with contextlib.suppress(OSError):

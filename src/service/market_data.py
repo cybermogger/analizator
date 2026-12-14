@@ -95,6 +95,7 @@ class MultiVenueMarketService:
         self.truth_engine = MarketTruthEngine(self.instruments, config["market_truth"])
         self.universe = DynamicUniverse(self.instruments, config["universe"])
         self.membership: tuple[UniverseMembership, ...] = ()
+        self.paper_markets = None
         self.universe_snapshot: dict[str, Any] = {}
         self.truth: dict[str, CanonicalMarketTruth] = {}
         # Descriptive multi-asset analysis reads the latest accepted venue book
@@ -471,8 +472,19 @@ class MultiVenueMarketService:
         dynamic_ids = [item.instrument_id for item in preselected[:dynamic_slots]]
         scan_instruments = (static[:scan_limit] + [self.instruments.get(item_id) for item_id in dynamic_ids])[:scan_limit]
 
+        # Keep quoting open demo positions outside the rotating candidate list.
+        # This does not confer membership or alter the strategy's selection.
+        pinned = {}
+        if self.paper_markets is not None:
+            for iid in self.paper_markets.pinned_ids():
+                try:
+                    item = self.instruments.get(iid)
+                except KeyError:
+                    continue
+                if item.active:
+                    pinned[iid] = item
         grouped: dict[str, list[Instrument]] = {}
-        for instrument in scan_instruments:
+        for instrument in [*pinned.values(), *(i for i in scan_instruments if i.instrument_id not in pinned)]:
             grouped.setdefault(instrument.provider, []).append(instrument)
         async def capture_group(provider_id, requested):
             try:
@@ -532,6 +544,8 @@ class MultiVenueMarketService:
         ]
         preselected_ids = set(dynamic_ids)
         self.membership = self._stabilize_deep_watchlist(self.universe.select(candidates))
+        if self.paper_markets is not None:
+            self.paper_markets.mark(now)
         self.repository.save_universe_membership(self.membership, now)
 
         membership_by_id = {item.instrument_id: item for item in self.membership}

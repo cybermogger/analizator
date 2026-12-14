@@ -71,8 +71,20 @@ class AnalyzerService:
         self.market_analysis = MultiAssetAnalysisService(
             self.market_data, config.get("market_analysis", {}), self.repository
         )
-        self.strategy_shadow = StrategyShadow(self.storage, config.get("strategy_shadow", {}))
-        self.market_analysis.strategy_shadow = self.strategy_shadow
+        calendar = config.get("calendar_strategy", {})
+        self.calendar_strategy = None
+        self.strategy_shadow = None
+        if calendar.get("enabled"):
+            from .calendar_strategy import CalendarStrategy
+            from .portfolio_quotes import PaperMarkets
+            from src.paper.manual import ManualPaper
+            self.calendar_strategy = CalendarStrategy(calendar.get("source", "binance"))
+            self.market_data.paper_markets = PaperMarkets(
+                self.market_data, ManualPaper(self.storage), self.calendar_strategy
+            )
+        else:
+            self.strategy_shadow = StrategyShadow(self.storage, config.get("strategy_shadow", {}))
+            self.market_analysis.strategy_shadow = self.strategy_shadow
         self.events = EventIntelligenceService(config, self.storage)
         self.onchain = OnChainIntelligenceService(config, self.storage, self.events.repository)
         self.paper = PaperDecisionService(self.storage, config.get("paper", {}))
@@ -102,20 +114,22 @@ class AnalyzerService:
             fast_event_strength=alert_cfg.get("fast_event_strength", 70),
         )
         self.telegram = TelegramClient(os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID"), config["service"]["request_timeout_seconds"])
-        from .market_forecast import MarketForecastService
-        self.market_forecasts = MarketForecastService(
-            self.market_analysis, self.storage, config.get("market_forecast", {}),
-            self._send_once if self.telegram.configured and alert_cfg.get("enabled", False) else None,
-        )
-        self.market_analysis.forecasts = self.market_forecasts
-        from .event_ai import EventAIService
-        self.event_ai = EventAIService(self.storage,self.events,config.get("event_ai",{}))
-        self.market_forecasts.event_ai = self.event_ai
+        self.market_forecasts = self.event_ai = None
+        if self.calendar_strategy is None:
+            from .market_forecast import MarketForecastService
+            from .event_ai import EventAIService
+            self.market_forecasts = MarketForecastService(
+                self.market_analysis, self.storage, config.get("market_forecast", {}),
+                self._send_once if self.telegram.configured and alert_cfg.get("enabled", False) else None,
+            )
+            self.market_analysis.forecasts = self.market_forecasts
+            self.event_ai = EventAIService(self.storage, self.events, config.get("event_ai", {}))
+            self.market_forecasts.event_ai = self.event_ai
         self.multi_asset_alerts = MultiAssetAlertService(
             self.storage, alert_cfg.get("multi_asset", {}), self._send_once,
             excluded_bases=config["market"]["assets"],
         )
-        if self.telegram.configured and alert_cfg.get("enabled", False):
+        if self.calendar_strategy is None and self.telegram.configured and alert_cfg.get("enabled", False):
             self.market_analysis.on_plans = self.multi_asset_alerts.consider
         self.news_alerts = NewsAlertService(self.storage, alert_cfg.get("news", {}), self._send_once)
         if self.telegram.configured and alert_cfg.get("enabled", False):
@@ -495,7 +509,9 @@ class AnalyzerService:
                     strength=round(signal["signal_strength"], 1), regime=signal["regime"],
                     signal_event=signal["event"], model=signal["model_status"],
                 )
-                if decision and decision.send and send_telegram and self.config["alerts"]["enabled"] and not self.market_forecasts.profit_policy:
+                legacy_alerts = (send_telegram and self.config["alerts"]["enabled"]
+                                 and self.market_forecasts is not None and not self.market_forecasts.profit_policy)
+                if decision and decision.send and legacy_alerts:
                     message = format_signal(signal)
                     delivery_key = self._delivery_key("signal", (
                         coin, str(decision.event), signal["direction"],
@@ -518,7 +534,7 @@ class AnalyzerService:
                         or paper_decision.terminal_state == "RETRACTED"
                     )
                 )
-                if paper_alert and send_telegram and self.config["alerts"]["enabled"] and not self.market_forecasts.profit_policy:
+                if paper_alert and legacy_alerts:
                     message = format_paper_recommendation(paper_decision.recommendation.as_dict())
                     delivery_key = self._delivery_key("paper", (
                         paper_decision.recommendation.decision_id,

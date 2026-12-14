@@ -15,6 +15,11 @@ dashboard:
   host: 127.0.0.1
   port: 8081
 
+calendar_strategy:
+  enabled: true
+  # Read-only. Prefer Binance. On HTTP 451 at startup use a separate Hyperliquid book.
+  source: auto
+
 market_forecast:
   profit_policy_enabled: true
   require_historical_audit: true
@@ -93,6 +98,7 @@ instruments:
   - {instrument_id: hyperliquid:perpetual:SOL-USDC, canonical_asset_id: native:solana, provider: hyperliquid, venue: hyperliquid, market_type: perpetual, base: SOL, quote: USDC, venue_symbol: SOL, price_decimals: 4, size_decimals: 2}
   - {instrument_id: hyperliquid:perpetual:HYPE-USDC, canonical_asset_id: native:hyperliquid, provider: hyperliquid, venue: hyperliquid, market_type: perpetual, base: HYPE, quote: USDC, venue_symbol: HYPE, price_decimals: 4, size_decimals: 2}
   - {instrument_id: hyperliquid:perpetual:BTC-USDC, canonical_asset_id: native:bitcoin, provider: hyperliquid, venue: hyperliquid, market_type: perpetual, base: BTC, quote: USDC, venue_symbol: BTC, price_decimals: 1, size_decimals: 5}
+  - {instrument_id: hyperliquid:perpetual:ETH-USDC, canonical_asset_id: native:ethereum, provider: hyperliquid, venue: hyperliquid, market_type: perpetual, base: ETH, quote: USDC, venue_symbol: ETH, price_decimals: 2, size_decimals: 4}
   - {instrument_id: binance:spot:SOL-USDT, canonical_asset_id: native:solana, provider: binance, venue: binance-spot, market_type: spot, base: SOL, quote: USDT, venue_symbol: SOLUSDT, price_decimals: 4, size_decimals: 2}
   - {instrument_id: binance:perpetual:SOL-USDT, canonical_asset_id: native:solana, provider: binance, venue: binance-usdm, market_type: perpetual, base: SOL, quote: USDT, venue_symbol: SOLUSDT, price_decimals: 4, size_decimals: 2}
   - {instrument_id: binance:spot:BTC-USDT, canonical_asset_id: native:bitcoin, provider: binance, venue: binance-spot, market_type: spot, base: BTC, quote: USDT, venue_symbol: BTCUSDT, price_decimals: 2, size_decimals: 5}

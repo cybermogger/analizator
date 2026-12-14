@@ -2,34 +2,97 @@ from __future__ import annotations
 
 from pathlib import Path
 import asyncio
+import math
 import time
 from typing import Any
 
 from aiohttp import web
+from src.service.portfolio_quotes import live_marks
 
 
 ROOT = Path(__file__).resolve().parents[2] / "dashboard"
 SERVICE = web.AppKey("dashboard_service", object)
+BAR_MS = 300_000
+
+
+def _positive_number(value: Any) -> bool:
+    return type(value) in (float, int) and 0 < value and math.isfinite(value)
+
+
+def _reference_mid(card: dict, now: int) -> float | None:
+    bbo = card.get("bbo") or {}
+    bid, ask = bbo.get("bid"), bbo.get("ask")
+    received = bbo.get("received_at_ms")
+    if (_positive_number(bid) and _positive_number(ask) and bid < ask
+            and type(received) is int and 0 < received <= now <= received + 30_000
+            and bbo.get("source_provider") == card.get("provider")
+            and bbo.get("source_venue") == card.get("venue")):
+        return bid + (ask - bid) / 2
+    return None
+
+
+def _market_quote(analysis: Any, card: dict, now: int) -> dict:
+    """Public chart data only. Never fill gaps or substitute a live bid for a close."""
+    quote = {key: card.get(key) for key in ("instrument_id", "base", "quote", "market_type", "venue")}
+    closes: list[float] = []
+    quote.update(sparkline=closes, signal_anchor_ms=None, source_close=None,
+                 reference_mid=_reference_mid(card, now))
+    quality = (card.get("candle_quality") or {}).get("5m") or {}
+    if not quote["instrument_id"] or quality.get("status") not in ("FRESH", "FRESH_WITH_GAPS"):
+        return quote
+
+    # candle_history is ordered and has one bar per opening time. A cached
+    # FRESH card can already be stale when the next five-minute period starts.
+    expected = now // BAR_MS * BAR_MS - BAR_MS
+    for bar in reversed(analysis.candle_history(quote["instrument_id"], "5m")):
+        if bar.open_time_ms > expected:
+            continue
+        meta = bar.metadata
+        if (bar.open_time_ms != expected or bar.close_time_ms != expected + BAR_MS - 1
+                or not bar.closed or not 0 < meta.received_at_ms <= now
+                or getattr(meta, "instrument_id", quote["instrument_id"]) != quote["instrument_id"]
+                or getattr(bar, "interval", "5m") != "5m"
+                or not _positive_number(bar.close)):
+            break
+        if not closes:
+            quote.update(signal_anchor_ms=bar.open_time_ms, source_close=bar.close)
+        closes.append(bar.close)
+        if len(closes) == 36:
+            break
+        expected -= BAR_MS
+    closes.reverse()
+    return quote
 
 
 def snapshot(service: Any) -> dict[str, Any]:
     now = int(time.time() * 1000)
+    calendar = getattr(service, "calendar_strategy", None) is not None
+    quotes = []
     cards = []
     signals = []
     for card in service.market_analysis.markets(30):
         candles = card.get("candles") or {}
         quality = card.get("candle_quality") or {}
         bbo = card.get("bbo") or {}
+        mid, spread = bbo.get("mid"), bbo.get("spread_bps")
+        if calendar:
+            quote = _market_quote(service.market_analysis, card, now)
+            quotes.append(quote)
+            mid = quote["reference_mid"]
+            if mid is None or not _positive_number(spread):
+                spread = None
         cards.append({
             "instrument_id": card.get("instrument_id"), "base": card.get("base"),
             "venue": card.get("venue"), "quote": card.get("quote"),
             "market_type": card.get("market_type"), "observed_at_ms": card.get("observed_at_ms"),
             "observation_status": card.get("observation_status"),
             "observation_score": card.get("observation_score"),
-            "price": bbo.get("mid"), "spread_bps": bbo.get("spread_bps"),
+            "price": mid, "spread_bps": spread,
             "trends": {tf: candles.get(tf, {}).get("trend") for tf in ("15m", "1h", "4h")},
             "quality": {tf: quality.get(tf, {}).get("status") for tf in ("15m", "1h", "4h")},
         })
+        if calendar:
+            continue
         for record in service.strategy_shadow.latest_plans(str(card.get("instrument_id") or "")):
             plan = record.get("plan") or {}
             if (plan.get("variant") != "disciplined" or plan.get("status") != "PROPOSED"
@@ -74,6 +137,13 @@ def snapshot(service: Any) -> dict[str, Any]:
             "risk_flags": candidate.get("risk_flags", [])[:5],
         })
     paper_journal = []
+    if calendar:
+        return {"as_of_ms": now, "strategy_id": "btc-eth-calendar-v1", "primary": "balanced",
+            "markets": cards, "signals": [], "events": events, "candidates": candidates,
+            "forecasts": quotes, "forecast_error": None, "forecast_performance": None,
+            "forecast_horizons": [], "paper_journal": [], "paper_status": "NOT_EVALUABLE",
+            "market_count": len(cards), "event_count": len(events),
+            "semantics": "Котировки для обзора рынка. Состояние портфеля BTC/ETH доступно в /api/strategy."}
     for record in service.strategy_shadow.recent_disciplined_plans(20):
         plan = record["plan"]
         events_by_type = {event.get("type"): event for event in record["events"]
@@ -129,7 +199,55 @@ def create_dashboard_app(service: Any) -> web.Application:
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    async def strategy(request: web.Request) -> web.Response:
+        engine = getattr(service, "calendar_strategy", None)
+        if engine is None:
+            return web.json_response({"error": "strategy_unavailable"}, status=404,
+                                     headers={"Cache-Control": "no-store"})
+        state = live_marks(engine.snapshot(), getattr(service, "market_data", None), int(time.time()*1000))
+        return web.json_response(state, headers={"Cache-Control": "no-store"})
+
+    async def paper(request: web.Request) -> web.Response:
+        desk = getattr(getattr(service, "market_data", None), "paper_markets", None)
+        def respond(body, status=200):
+            return web.json_response(body, status=status, headers={"Cache-Control": "no-store"})
+        if desk is None:
+            return respond({"error": "Демосчёт недоступен."}, 404)
+        order = None
+        if request.method == "POST":
+            # Only the local, same-origin dashboard can submit simulated fills.
+            if (request.content_type != "application/json" or request.headers.get("X-Paper-Trade") != "1"
+                    or request.headers.get("Origin") != f"{request.scheme}://{request.host}"
+                    or request.url.host not in ("127.0.0.1", "localhost", "::1")):
+                return respond({"error": "Откройте демосчёт на локальном сайте."}, 403)
+            try:
+                order = await request.json()
+            except ValueError:
+                return respond({"error": "Некорректный формат заявки."}, 400)
+            if not isinstance(order, dict):
+                return respond({"error": "Требуется заявка."}, 400)
+        try:
+            now = int(time.time()*1000)
+            if request.query.get("signals") == "1":
+                from .ranking import paper_signals
+                ranked = paper_signals(service.market_analysis.markets(30),
+                                       desk.quotes(now).values(), now)
+                if order and order.get("action") == "open" and not any(
+                        row["instrument_id"] == order.get("instrument_id") and row["side"] == order.get("side")
+                        for row in ranked):
+                    return respond({"error": "Сигнал изменился или устарел. Обновите список."}, 400)
+                return respond(dict(desk.view(now, order), ranked=ranked))
+            return respond(desk.view(now, order))
+        except ValueError as exc:
+            return respond({"error": str(exc)}, 400)
+
+    def replaced() -> web.Response:
+        return web.json_response({"error": "strategy_replaced", "replacement": "/api/strategy"},
+                                 status=410, headers={"Cache-Control": "no-store"})
+
     async def forecasts(request: web.Request) -> web.Response:
+        if getattr(service, "calendar_strategy", None) is not None:
+            return replaced()
         engine = getattr(service, "market_forecasts", None)
         horizon = request.query.get("horizon", "15m")
         if horizon not in ("5m", "15m", "1h", "2h"):
@@ -143,6 +261,8 @@ def create_dashboard_app(service: Any) -> web.Application:
         return response
 
     async def best(request: web.Request) -> web.Response:
+        if getattr(service, "calendar_strategy", None) is not None:
+            return replaced()
         from .ranking import best_signal
         engine=getattr(service,'market_forecasts',None)
         horizons=('1h','2h') if engine and engine.profit_policy else ('5m','15m','1h')
@@ -161,6 +281,8 @@ def create_dashboard_app(service: Any) -> web.Application:
             'note':'Список для мониторинга, не количественный рейтинг. Идентичность аккаунтов ещё требует проверки по числовым ID. Без X API поток не подключён.'})
 
     async def signal_audit(request: web.Request) -> web.Response:
+        if getattr(service, "calendar_strategy", None) is not None:
+            return replaced()
         import json
         path=ROOT.parent/'reports'/'signal-audit.json'
         if not path.is_file():return web.json_response({'status':'PENDING','note':'Историческая проверка ещё выполняется.'})
@@ -196,8 +318,11 @@ def create_dashboard_app(service: Any) -> web.Application:
             'analysis_error':redact_sensitive_text(str(getattr(analysis,'_last_cycle_error',None) or ''))[:200]})
 
     app.router.add_get("/", index)
-    app.router.add_get("/{name:app\\.css|app\\.js}", asset)
+    app.router.add_get("/{name:app\\.css|app\\.js|paper\\.css|paper\\.js}", asset)
+    app.router.add_get("/api/paper", paper)
+    app.router.add_post("/api/paper", paper)
     app.router.add_get("/api/snapshot", api)
+    app.router.add_get("/api/strategy", strategy)
     app.router.add_get("/api/forecasts", forecasts)
     app.router.add_get('/api/best',best)
     app.router.add_get('/api/x-status',x_status)

@@ -128,6 +128,23 @@ class TelegramCommandService:
         if command == "/site":
             port = self.analyzer.config.get("dashboard", {}).get("port", 8081)
             return [f"Сайт на компьютере с анализатором: http://127.0.0.1:{port}/"]
+        calendar = getattr(self.analyzer, "calendar_strategy", None)
+        if calendar is not None:
+            if command == "/help":
+                return ["Виртуальная стратегия Balanced · BTC / ETH\n/status — расчёт с начала месяца\n"
+                        "/site — сайт\n/markets — обзор рынков\n/events — события\n/health — состояние сервиса"]
+            if command in {"/status", "/signals", "/performance", "/strategy_performance",
+                           "/trade_plan", "/paper", "/opportunities", "/asset"}:
+                state = calendar.snapshot()
+                if state["status"] != "ready":
+                    return ["Balanced · " + state["message"]]
+                book = state["portfolios"][state["primary"]]
+                return [f"Balanced · BTC / ETH · {state['venue']} · {self._utc(state['as_of_ms'])}\n"
+                        f"Виртуальный баланс {book['equity']:.2f} {state['currency']}, "
+                        f"с начала месяца {book['net']:+.2f}. Просадка {book['drawdown_pct']:.2f}%.\n"
+                        "Реконструкция без реальных сделок. Подробности на /site"]
+            if command in {"/sol", "/hype"}:
+                return ["В активной стратегии только BTC и ETH. Состояние портфеля доступно по /status."]
         if command == "/help":
             return [HELP_TEXT]
         if command in {"/sol", "/hype"}:

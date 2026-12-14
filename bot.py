@@ -16,10 +16,10 @@ from src.service.scheduler import run_daemon
 
 
 def arguments() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Read-only SOL/HYPE Hyperliquid analyzer")
+    parser = argparse.ArgumentParser(description="Read-only market analyzer and BTC/ETH paper portfolio")
     parser.add_argument("--config", default="config.yaml")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--once", action="store_true", help="Run one full SOL/HYPE analysis cycle")
+    mode.add_argument("--once", action="store_true", help="Calculate the configured strategy once")
     mode.add_argument("--smoke-test", action="store_true", help="Validate live official Hyperliquid REST schemas")
     mode.add_argument("--cycles", type=int, help="Run N bounded live analysis cycles without Telegram (audit/soak)")
     parser.add_argument("--send-telegram", action="store_true", help="Allow Telegram delivery during --once")
@@ -56,6 +56,11 @@ async def main() -> int:
             await service.close()
     if args.once:
         try:
+            if service.calendar_strategy is not None:
+                await service.calendar_strategy.refresh()
+                state = service.calendar_strategy.snapshot()
+                print(json.dumps(state, ensure_ascii=False, allow_nan=False))
+                return 0 if state["status"] == "ready" else 2
             signals = await asyncio.wait_for(
                 service.analysis_cycle(send_telegram=args.send_telegram),
                 timeout=float(config["service"]["cycle_timeout_seconds"]),

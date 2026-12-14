@@ -1,10 +1,28 @@
 # Multi-venue Crypto Intelligence Analyzer
 
-Production-oriented, read-only 24/7 analyzer. The established **SOL/HYPE signal and ML pipeline remains Hyperliquid-based and unchanged**. Multi-venue prices, Event Intelligence, and the separate on-chain candidate pipeline are diagnostic context; none is an input to the current trading models. A separate experimental spot setup alert now covers eligible instruments beyond SOL/HYPE, including liquid exchange-listed memecoins, under strict freshness and daily/hourly caps; it is not a calibrated probability or a proven edge.
+Run `python bot.py` and open [the local dashboard](http://127.0.0.1:8081/). The default daemon runs the BTC/ETH **Balanced** paper portfolio and computes **Dual** alongside it. Switching the view only changes the comparison. The market watch, events and on-chain panels provide context independently.
 
-The standalone local dashboard is available at `http://127.0.0.1:8081` when the daemon runs. It shows up to 30 exact market instruments, fresh experimental setup plans, a bounded virtual paper journal with confirmed closed net results, source-linked events and on-chain candidates. It binds to loopback only and is the primary web interface. Telegram can additionally report newly discovered official CEX spot pairs after a persisted first catalog baseline, clearly distinguished from a new token launch. See [Phase 09](docs/phases/09-expanded-alerts-dashboard.md) for eligibility, news/new-token reports and current deployment limits.
+The sidebar opens one screen at a time. The button next to the page title toggles the compact desktop menu. The browser remembers that preference and the URL identifies the current screen.
+
+The [Signals screen](http://127.0.0.1:8081/#signals) shows current BTC/ETH exposure and a reconstruction of this month's changes. Each portfolio in `/api/strategy` includes a `signals` list with the UTC mark, symbol, signed size before and after the change, action and mark price. Holding a position creates no new event. A write-off has no modeled execution price. The separate market trends view shows instruments with matching directions on fresh 15m, 1h and 4h observations less than three minutes old. It does not place trades or affect either portfolio.
+
+Each UTC month starts with 1,000 virtual units. The service reconstructs the month from exchange history even when started mid-month. Positions are reviewed Mondays at 00:00 UTC. Marks at 00:00, 08:00 and 16:00 UTC include funding and modeled trading costs. An account pause takes effect at the following mark. The dashboard hides positions when the latest mark cannot be confirmed. Drawdown between marks can be larger.
+
+The `calendar_strategy.source` setting in `config.yaml` accepts `binance`, `hyperliquid` or `auto`. Auto first requests [Binance USDⓈ-M candles and funding](https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data). HTTP 451 during initial loading selects a separate [Hyperliquid](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals) simulation in USDC. It aggregates hourly rates at eight-hour marks and uses the same modeled costs. The selected venue stays fixed while running. The historical comparison covers Binance only and remains a retrospective study.
+
+`GET /api/strategy` returns the calculation status, source, times, portfolio marks and verified historical summary. `GET /api/snapshot` supplies chart prices. In calendar mode the previous forecast, ranking and signal audit routes return HTTP 410. Set `calendar_strategy.enabled` to `false` and restart to run the legacy SOL/HYPE pipeline instead. The current portfolio UI requires calendar mode.
 
 The service never places orders and never asks for a wallet, private key, seed phrase, or Hyperliquid API wallet. Telegram and optional read-only feed credentials are environment-only.
+
+## Portfolio and manual demo
+
+The portfolio shows balance after realized profits, losses, modeled costs and funding. Equity adds the floating result on the remaining units. The live view marks both legs at the midpoint of the same exchange's best bids and asks. If either quote is more than 30 seconds old, the view switches to the labeled eight-hour settlement. Only the scheduled replay changes positions and the drawdown series. The effective account leverage is the total absolute notional divided by equity. Each leg contributes its own notional divided by the same equity.
+
+[Manual demo](http://127.0.0.1:8081/#paper) has a separate persistent $1,000 simulated account. Use the instrument selector or the demo button on a quote. The ticket supports isolated longs and shorts with 1× to 20× leverage. On spot feeds the dashboard explicitly simulates margin at the spot price, without borrowing or interest. Adjusting leverage changes collateral while preserving size and entry price. The simulator uses a fresh ask for buys, a fresh bid for sells and a 0.05% charge per fill. It treats USD, USDT and USDC at par. It excludes funding, order-book depth and execution latency. The simulator checks for margin exhaustion on observed quotes while the service is running. Gaps during downtime are not reconstructed. The UI shows the last 100 closed trades. The simulated account is local to this installation and shared by its browser tabs.
+
+[Best signal](http://127.0.0.1:8081/#best) compares up to 30 instruments on the deep watchlist. The ranking requires a fresh bid and ask, observations under three minutes old and fresh trends on 15m, 1h and 4h. A matching direction on all three ranks above a two-vote majority. Smaller relative spread breaks ties. This is a descriptive ranking separate from the retired forecast probabilities and the calendar strategy. Selecting a signal prepares a ticket. Submitting checks the same instrument and direction again.
+
+Take-profit and stop-loss are optional absolute prices. The simulator checks available exit quotes (bid for a long and ask for a short) while the service runs, including with the dashboard closed. A trigger closes the entire position once at the observed quote, which can differ from the requested level. Exhausted margin takes priority. You can edit or remove either level for an open position.
 
 ## Data boundary and official providers
 
@@ -214,7 +232,13 @@ Normal VPS deployments should leave it unset.
 
 ## 6. Run one complete analysis cycle
 
-Compact result and Russian Telegram preview, without sending:
+Run the configured portfolio calculation once and print the result without sending alerts.
+
+```powershell
+.\.venv\Scripts\python.exe bot.py --once
+```
+
+The remaining commands in this section apply to legacy mode. For a compact result and Russian Telegram preview, run
 
 ```powershell
 .\.venv\Scripts\python.exe bot.py --once --print-messages

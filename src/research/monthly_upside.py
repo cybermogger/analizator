@@ -77,18 +77,27 @@ def styles(daily, stamps):
 
 
 def replay(prices, rates, high, low, signals, configs, bounds, stress=1., delay=0, reserve=.01,
-           trace=None):
+           trace=None, *, open_end=False, inventory=None):
     """Vectorize across separate $1000 months and rules. Each row starts flat.
 
     Breach proxy assumes simultaneous adverse extremes and full loss of collateral
     at the reserve barrier. This is not an exchange mark-price liquidation engine.
     The stress drawdown orders favorable extremes before adverse ones within bars.
+
+    With open_end, mark one unfinished period at its last available opening
+    print. Keep any positions and return their units and pause/failure flags
+    alongside the usual statistics. A period can start at that very print.
+    Optional inventory records post-trade holdings for open-month accounting.
     """
     if not prices.index.equals(rates.index) or not rates.columns.equals(prices.columns):
         raise ValueError('Unaligned rates')
     px, carry = prices.to_numpy(), rates.to_numpy()
     idx = prices.index.get_indexer(bounds)
-    if (idx < 0).any() or (np.diff(idx) <= 0).any() or not np.isfinite(carry).all():
+    if open_end and len(idx) != 2:
+        raise ValueError('Only one open period can be marked')
+    if inventory is not None and not open_end:
+        raise ValueError('Inventory requires one open period')
+    if (idx < 0).any() or (np.diff(idx) < (0 if open_end else 1)).any() or not np.isfinite(carry).all():
         raise ValueError('Invalid dates or funding')
     if not prices.index.equals(pd.date_range(prices.index[0], prices.index[-1], freq='8h')):
         raise ValueError('Missing bar')
@@ -125,14 +134,15 @@ def replay(prices, rates, high, low, signals, configs, bounds, stress=1., delay=
             envelope = np.maximum(envelope, 1-trough/high_water)
             position[failed] = 0.
             equity[failed] = 0.
-        scheduled = monday[i-delay] & (step >= delay) & (i < end)
+        closing = (i == end) & (not open_end)
+        scheduled = monday[i-delay] & (step >= delay) & ~closing
         if scheduled.any():
             selection = weights[i[scheduled]-delay][:, mapping, :]
             desired = position.copy()
             desired[scheduled] = selection * gross[None,:,None] * equity[scheduled,:,None] / price[scheduled]
         else:
             desired = position.copy()
-        desired[paused | (i == end)[:,None]] = 0.
+        desired[paused | closing[:, None]] = 0.
         fee = (np.abs(desired-position)*price).sum(axis=2)*SIDE_COST*stress
         fees += fee
         equity -= fee
@@ -154,7 +164,12 @@ def replay(prices, rates, high, low, signals, configs, bounds, stress=1., delay=
         if trace is not None:
             trace.append(np.stack([equity, top if step else equity,
                                   np.maximum(trough,0.) if step else equity],axis=2))
-    return np.stack([equity-1000, dd*100, fees, np.minimum(1., envelope)*100, failed, max_size], axis=2)
+        if inventory is not None:
+            inventory.append((price[0, 0], carry[i[0]], position[0].copy(), failed[0].copy()))
+    rows = np.stack([equity-1000, dd*100, fees, np.minimum(1., envelope)*100, failed, max_size], axis=2)
+    if open_end:
+        return rows, position[0], paused[0], failed[0]
+    return rows
 
 
 def growth(rows):

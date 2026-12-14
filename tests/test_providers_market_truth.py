@@ -562,6 +562,7 @@ async def test_one_provider_disconnect_does_not_stop_other_providers(tmp_path: P
             base_price = {
                 "native:solana": 100.0,
                 "native:bitcoin": 80_000.0,
+                "native:ethereum": 3_000.0,
                 "native:hyperliquid": 80.0,
             }[instrument.canonical_asset_id]
             offset = {"hyperliquid": 0.00, "coinbase": 0.01, "kraken": -0.01}.get(self.provider_id, 0.0)
