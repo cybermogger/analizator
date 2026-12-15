@@ -7,7 +7,8 @@ import pandas as pd
 
 from .daily_history import SYMBOLS
 from .monthly_adaptive import signals
-from .monthly_calendar import PORTFOLIOS, RULES, allocations, portfolio
+from .monthly_calendar import (PORTFOLIOS, RULES, adaptive_rules, adaptive_signals,
+                               allocations, cautious_rules, portfolio)
 from .monthly_upside import replay
 
 
@@ -120,9 +121,19 @@ def calculate(daily, prices, rates, high, low):
     prices, rates, high, low, bounds = _window(daily, prices, rates, high, low)
     market = prices, rates, high, low, signals(daily, prices.index)
     history = replay(*market, [RULES['base']], bounds)
+    original = _mark(market, bounds, history, RULES, _PORTFOLIOS)
+    # BASE uses 1.5x in all versions, so its lagged allocation signal is shared.
+    capped = _mark(market, bounds, history, cautious_rules(), ('balanced',))
+    targets = adaptive_signals(daily, prices.index, market[-1])
+    adaptive = _mark((*market[:-1], targets), bounds, history, adaptive_rules(), ('balanced',))
+    return {**original, 'cautious': capped['balanced'], 'adaptive': adaptive['balanced']}
+
+
+def _mark(market, bounds, history, rules, names):
+    prices = market[0]
     trace, inventory = [], []
     current = [bounds[-1], prices.index[-1]]
-    rows, positions, paused, failed = replay(*market, list(RULES.values()), current,
+    rows, positions, paused, failed = replay(*market, list(rules.values()), current,
                                              trace=trace, open_end=True, inventory=inventory)
     entry, profits, losses, funding = _accounting(inventory, rows)
     # allocations() applies the original lag and uses only completed BASE
@@ -130,7 +141,7 @@ def calculate(daily, prices, rates, high, low):
     base_net = np.r_[history[:, 0, 0], rows[0, 0, 0]]
     marks = prices.iloc[-1].to_numpy()
     result = {}
-    for name in _PORTFOLIOS:
+    for name in names:
         cash = allocations(base_net, PORTFOLIOS[name])[-1:]
         summary, equity, _ = portfolio(trace, rows, cash)
         units = cash[0] @ positions
@@ -165,7 +176,7 @@ def calculate(daily, prices, rates, high, low):
                 {'rule': tag, 'share': float(share),
                  'equity': float(share * (1000. + rows[0, i, 0])),
                  'paused': bool(paused[i]), 'failed': bool(failed[i])}
-                for i, (tag, share) in enumerate(zip(RULES, cash[0])) if share > 0
+                for i, (tag, share) in enumerate(zip(rules, cash[0])) if share > 0
             ],
         }
     return result

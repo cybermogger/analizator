@@ -1,0 +1,33 @@
+{
+  "period": {
+    "start": "2024-01",
+    "end": "2026-11",
+    "months": 35
+  },
+  "portfolio": "balanced",
+  "target_cap": 3.0,
+  "volatility_days": 21,
+  "target_daily_volatility": 0.03,
+  "standard": {
+    "mean": 98.0361186520816,
+    "median": 75.91853770750299,
+    "worst": -44.20961326540729,
+    "losses": 5,
+    "continuous_dd": 25.945782591431723
+  },
+  "double": {
+    "mean": 95.06021919625455,
+    "median": 75.46014172791716,
+    "worst": -56.08577449833669,
+    "losses": 6,
+    "continuous_dd": 23.116185360779696
+  },
+  "delayed": {
+    "mean": 86.18562969375091,
+    "median": 67.16623184528598,
+    "worst": -119.47567058567344,
+    "losses": 9,
+    "continuous_dd": 30.318055451739912
+  },
+  "checksum": "cc75384fbc872a6a093a572d6c407b10c3753e0f8f767e9172d6f4688fc9f022"
+}

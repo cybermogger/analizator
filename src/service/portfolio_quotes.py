@@ -97,13 +97,15 @@ class PaperMarkets:
 
     def pinned_ids(self):
         yield from calendar_contracts(self.market, self.calendar.feed.venue or BINANCE).values()
+        if feed := getattr(self.market, "relative_feed", None):
+            yield from feed.contracts().values()
         yield from self.ledger.open_instrument_ids()
 
     def quotes(self, now, *, held_only=False):
         ids = set(self.ledger.open_instrument_ids())
         if not held_only:
             ids.update(x.instrument_id for x in self.market.membership)
-            ids.update(calendar_contracts(self.market, self.calendar.feed.venue or BINANCE).values())
+            ids.update(self.pinned_ids())
         return {iid: q for iid in sorted(ids) if (q := fresh_quote(self.market, iid, now))}
 
     def mark(self, now):
@@ -111,8 +113,8 @@ class PaperMarkets:
         if quotes:
             self.ledger.mark(quotes, now)
 
-    def view(self, now, order=None):
+    def view(self, now, order=None, *, source="manual"):
         quotes = self.quotes(now)
         state = (self.ledger.snapshot(quotes, now) if order is None
-                 else self.ledger.execute(order, quotes, now))
+                 else self.ledger.execute(order, quotes, now, source=source))
         return dict(state, quotes=list(quotes.values()), as_of_ms=now)

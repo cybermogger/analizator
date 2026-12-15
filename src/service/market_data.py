@@ -96,6 +96,8 @@ class MultiVenueMarketService:
         self.universe = DynamicUniverse(self.instruments, config["universe"])
         self.membership: tuple[UniverseMembership, ...] = ()
         self.paper_markets = None
+        self.relative_feed = None
+        self.forward_watch = None
         self.universe_snapshot: dict[str, Any] = {}
         self.truth: dict[str, CanonicalMarketTruth] = {}
         # Descriptive multi-asset analysis reads the latest accepted venue book
@@ -737,6 +739,11 @@ class MultiVenueMarketService:
             asyncio.create_task(background(lambda: self._refresh_catalogs(int(time.time()*1000)), 5), name="market-catalog"),
             asyncio.create_task(background(lambda: self._refresh_deep(tuple(self.membership)), deep_every), name="market-depth"),
         ]
+        if self.relative_feed is not None:
+            tasks.append(asyncio.create_task(self.relative_feed.run_forever(), name="relative-hourly"))
+        if self.forward_watch is not None:
+            tasks.append(asyncio.create_task(background(self.forward_watch.sample, 10), name="forward-watch"))
+            tasks.append(asyncio.create_task(background(self.forward_watch.reconcile, 120), name="forward-funding"))
         try:
             while not self._stop.is_set():
                 started = time.monotonic()

@@ -8,7 +8,8 @@ from src.research.calendar_now import _position_changes, calculate
 from src.research.daily_history import SYMBOLS
 from src.research.daily_trend import SIDE_COST
 from src.research.monthly_adaptive import signals
-from src.research.monthly_calendar import PORTFOLIOS, RULES, allocations, portfolio
+from src.research.monthly_calendar import (PORTFOLIOS, RULES, adaptive_rules, adaptive_signals,
+                                           allocations, cautious_rules, portfolio)
 from src.research.monthly_upside import replay
 
 
@@ -44,8 +45,8 @@ def assert_balanced(mark):
 def test_month_opens_on_monday_and_charges_only_entry_costs():
     marks = calculate(*market())
     json.dumps(marks, allow_nan=False)
-    assert set(marks) == {'balanced', 'dual'}
-    for name, gross in [('balanced', 6870.), ('dual', 6720.)]:
+    assert set(marks) == {'balanced', 'dual', 'cautious', 'adaptive'}
+    for name, gross in [('balanced', 6870.), ('dual', 6720.), ('cautious', 1890.), ('adaptive', 2670.)]:
         mark = marks[name]
         assert_balanced(mark)
         assert mark['unrealized'] == mark['funding'] == 0.
@@ -62,22 +63,68 @@ def test_month_opens_on_monday_and_charges_only_entry_costs():
         assert sum(b['share'] for b in mark['books']) == pytest.approx(1.)
         assert sum(b['equity'] for b in mark['books']) == pytest.approx(mark['equity'])
     assert [b['share'] for b in marks['balanced']['books']] == pytest.approx([.22, .27, .36, .15])
+    assert [b['share'] for b in marks['cautious']['books']] == pytest.approx([.22, .27, .36, .15])
+    assert [b['share'] for b in marks['adaptive']['books']] == pytest.approx([.22, .27, .36, .15])
+
+
+def test_adaptive_sizing_uses_prior_covariance_and_keeps_base_unchanged():
+    stamp = pd.DatetimeIndex(['2024-01-01'], tz='UTC')
+    days = pd.date_range(end=stamp[0], periods=24, freq='D')
+    moves = np.tile([.03, -.03], 12)
+    daily = pd.DataFrame(np.exp(moves.cumsum())[:, None] * [100., 20.], index=days, columns=SYMBOLS)
+    rules = adaptive_rules()
+    assert rules['base'] == RULES['base']
+    assert all(rule.gross <= 3. for rule in rules.values())
+    targets = {rule.sizing: np.array([[.5, .5]]) for rule in rules.values()}
+    targets['slow_vol'] = np.array([[.5, -.5]])  # perfectly hedged here
+    inputs = {k: v.copy() for k, v in targets.items()}
+    result = adaptive_signals(daily, stamp, targets)
+    for key in ('normalized_vol', 'vol84_2'):
+        allocation = 3. * result[key][0]
+        previous = np.diff(np.log(daily.iloc[-23:-1].values), axis=0)
+        assert np.std(previous @ allocation, ddof=1) == pytest.approx(.03)
+        assert 0 < np.abs(allocation).sum() < 3.
+    np.testing.assert_array_equal(result['original'], targets['original'])
+    np.testing.assert_array_equal(result['slow_vol'], targets['slow_vol'])
+    daily.iloc[-1] *= 10.  # The execution print is not available to the forecast.
+    changed = adaptive_signals(daily, stamp, targets)
+    for key, original in inputs.items():
+        np.testing.assert_array_equal(original, targets[key])
+        np.testing.assert_array_equal(changed[key], result[key])
+    with pytest.raises(ValueError, match='covariance'):
+        adaptive_signals(daily.iloc[-21:], stamp, targets)
+
+
+def test_cautious_changes_sizing_only_at_rebalance():
+    from dataclasses import replace
+    for key, rule in cautious_rules().items():
+        assert rule == replace(RULES[key], gross=min(2., RULES[key].gross))
+    assert RULES['slow10'].gross == 10.
+    daily, prices, rates, high, low = market('2024-01-01 08:00')
+    prices.iloc[-1] *= .8
+    low[-1] *= .8
+    book = calculate(daily, prices, rates, high, low)['cautious']
+    assert_balanced(book)
+    assert len(book['signals']) == 2
+    assert book['leverage'] > 2.  # No forced intrabar deleveraging.
 
 
 def test_open_month_matches_calendar_trace_before_close_with_funding():
     daily, prices, rates, high, low = market('2024-02-01')
     rates.iloc[:, :] = .0002
     bounds = pd.date_range(prices.index[0], prices.index[-1], freq='MS')
-    trace = []
-    rows = replay(prices, rates, high, low, signals(daily, prices.index),
-                  list(RULES.values()), bounds, trace=trace)
+    targets = signals(daily, prices.index)
     cutoff = pd.Timestamp('2024-01-22 08:00', tz='UTC')
     n = prices.index.get_loc(cutoff)
     step = n - prices.index.get_loc(bounds[-2])
     actual = calculate(daily.loc[:cutoff], prices.iloc[:n+1], rates.iloc[:n+1], high[:n], low[:n])
     for name, snapshot in actual.items():
         assert_balanced(snapshot)
-        cash = allocations(rows[:, 0, 0], PORTFOLIOS[name])
+        trace = []
+        rules = {'cautious': cautious_rules(), 'adaptive': adaptive_rules()}.get(name, RULES)
+        sizes = adaptive_signals(daily, prices.index, targets) if name == 'adaptive' else targets
+        rows = replay(prices, rates, high, low, sizes, list(rules.values()), bounds, trace=trace)
+        cash = allocations(rows[:, 0, 0], PORTFOLIOS['dual' if name == 'dual' else 'balanced'])
         _, curves, _ = portfolio(trace, rows, cash)
         curve = curves[-1, :step + 1]
         assert snapshot['equity'] == pytest.approx(curve[-1])
@@ -98,14 +145,19 @@ def test_new_non_monday_month_resets_every_book_before_first_decision():
 def test_reserve_breach_removes_only_the_failed_accounts():
     daily, prices, rates, high, low = market('2024-01-01 08:00')
     low[-1, 0] *= .2
-    for mark in calculate(daily, prices, rates, high, low).values():
+    for name, mark in calculate(daily, prices, rates, high, low).items():
         assert_balanced(mark)
         base, *rest = mark['books']
         assert base['rule'] == 'base' and not base['failed']
+        if name == 'cautious':
+            assert not any(b['failed'] for b in rest)
+            assert all(event['action'] == 'open' for event in mark['signals'])
+            continue
         assert all(b['failed'] and b['paused'] and b['equity'] == 0 for b in rest)
         assert 0 < mark['equity'] == pytest.approx(base['equity'])
         # Failed sleeves lose the remaining collateral, not a second set of costs.
-        wiped = sum(b['share'] * 1000 * (1 - RULES[b['rule']].gross * SIDE_COST) for b in rest)
+        rules = adaptive_rules() if name == 'adaptive' else RULES
+        wiped = sum(b['share'] * 1000 * (1 - rules[b['rule']].gross * SIDE_COST) for b in rest)
         assert mark['realized_loss'] == pytest.approx(-wiped)
         assert len(mark['signals']) == 4
         for event, pos in zip(mark['signals'][2:], mark['positions']):
@@ -181,6 +233,10 @@ def test_monday_reduction_reversal_and_weighted_increase(monkeypatch):
         return {r.sizing: sizes for r in RULES.values()}
 
     monkeypatch.setattr('src.research.calendar_now.signals', targets)
+    # Keep the synthetic three-Monday schedule identical for each sleeve.
+    # The fixture jumps to a new price scale on Jan 1, so a real volatility
+    # adjustment here would mix an increase and a reduction in different books.
+    monkeypatch.setattr('src.research.calendar_now.adaptive_signals', lambda d, i, sizes: sizes)
 
     def monday(day):
         p = prices.loc[:day]

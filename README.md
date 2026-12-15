@@ -1,8 +1,12 @@
 # Multi-venue Crypto Intelligence Analyzer
 
-Run `python bot.py` and open [the local dashboard](http://127.0.0.1:8081/). The default daemon runs the BTC/ETH **Balanced** paper portfolio and computes **Dual** alongside it. Switching the view only changes the comparison. The market watch, events and on-chain panels provide context independently.
+Run `python bot.py` and open [the local dashboard](http://127.0.0.1:8081/). The default daemon runs the BTC/ETH **Balanced** paper portfolio and computes **Dual**, **Умеренный** (`cautious`) and **Адаптивный** (`adaptive`) alongside it. Switching the view only changes the comparison. The market watch, events and on-chain panels provide context independently.
 
-The sidebar opens one screen at a time. The button next to the page title toggles the compact desktop menu. The browser remembers that preference and the URL identifies the current screen.
+The sidebar opens one screen at a time. Use the button under the logo or next to the page title to collapse and expand the desktop menu. The browser remembers that preference and the URL identifies the current screen.
+
+The cautious comparison keeps Balanced's signals, allocation rules and exits. It limits each component's target gross exposure to 2× at the weekly rebalance before costs. Effective exposure can rise above 2× as prices and equity change. Its [historical summary](reports/monthly-calendar-cautious.json) is calculated separately from the original pair.
+
+The [adaptive comparison](reports/monthly-calendar-adaptive.json) leaves BASE at 1.5×. It limits the three other Balanced components to 3× and reduces each component using its BTC/ETH weights and the covariance of 21 daily log returns through Sunday's opening price. The 3% daily volatility target applies at the weekly rebalance. Losses can exceed the target. Reproduce the historical extract with `python -m src.research.calendar_report --adaptive HISTORY DECEMBER` using the same inputs as the calendar study.
 
 The [Signals screen](http://127.0.0.1:8081/#signals) shows current BTC/ETH exposure and a reconstruction of this month's changes. Each portfolio in `/api/strategy` includes a `signals` list with the UTC mark, symbol, signed size before and after the change, action and mark price. Holding a position creates no new event. A write-off has no modeled execution price. The separate market trends view shows instruments with matching directions on fresh 15m, 1h and 4h observations less than three minutes old. It does not place trades or affect either portfolio.
 
@@ -20,7 +24,24 @@ The portfolio shows balance after realized profits, losses, modeled costs and fu
 
 [Manual demo](http://127.0.0.1:8081/#paper) has a separate persistent $1,000 simulated account. Use the instrument selector or the demo button on a quote. The ticket supports isolated longs and shorts with 1× to 20× leverage. On spot feeds the dashboard explicitly simulates margin at the spot price, without borrowing or interest. Adjusting leverage changes collateral while preserving size and entry price. The simulator uses a fresh ask for buys, a fresh bid for sells and a 0.05% charge per fill. It treats USD, USDT and USDC at par. It excludes funding, order-book depth and execution latency. The simulator checks for margin exhaustion on observed quotes while the service is running. Gaps during downtime are not reconstructed. The UI shows the last 100 closed trades. The simulated account is local to this installation and shared by its browser tabs.
 
-[Best signal](http://127.0.0.1:8081/#best) compares up to 30 instruments on the deep watchlist. The ranking requires a fresh bid and ask, observations under three minutes old and fresh trends on 15m, 1h and 4h. A matching direction on all three ranks above a two-vote majority. Smaller relative spread breaks ties. This is a descriptive ranking separate from the retired forecast probabilities and the calendar strategy. Selecting a signal prepares a ticket. Submitting checks the same instrument and direction again.
+[Проверка сигналов](http://127.0.0.1:8081/#best) opens a research screen. The **72 h** study failed its [frozen eight-asset check](reports/market72.json) and has no trading ticket. It admits a reversal only if its direction matches the sum of 3, 7 and 14-day price direction votes across the full market including BTC. Each observation uses up to 1/12 of the 1,000 USDT benchmark. It scales down when the last 168 hourly log returns imply daily volatility above 3%. Incomplete market coverage, ambiguous cooldowns or tied votes suppress observations.
+
+The optional **24 h** experiment tracks 11 Binance USD-M altcoins against BTC. Both rules require an exceptional four-hour change in the log price ratio (at least three times the four-hour volatility estimate from the preceding 32 hourly changes), final hourly volume at least twice the preceding 32-hour median and an absolute four-hour price change of at least 1.5%. The position would oppose the relative move. The screen only accepts a fresh quote with at most 5 bp spread from minute 15 up to minute 30. It rechecks contract, side and decision hour when submitting and blocks repeat fills. A qualifying observation reserves the following 24 or 72 hourly decisions on that instrument even if skipped. For manual 24 h tickets the user manages exits.
+
+**Forward monitoring** uses an independent SQLite ledger while the daemon runs, even with no browser open. Set `market_analysis.relative_watch` to false to disable the feed and monitoring. The sampler checks every ten seconds. Entry uses the first eligible observed bid or ask, exit uses the first fresh opposite quote after the holding period. Both prices incur an additional modeled 7.5 bp per fill. Pending and missed entries, late exits and hours with all 11 assets sampled during the entry window are visible. Downtime can leave whole windows unobserved. The final result only includes closed observations with confirmed funding. An independent task checks historical Binance rates up to seven days after exit and waits for publications bracketing the holding period. Gaps, rate interval changes and missing mark prices can leave observations provisional. The dashboard also reports manual demo results by source after both fees across the entire closed history. Older unattributed trades stay separate.
+
+Reproduce the two studies from official Binance public archives and REST responses. Use empty output locations. Add `--offline` to both preparation commands to reuse previously downloaded sources. Annual runs start afresh. The 2026 cutoff is December 14 at 00:00 UTC, exclusive.
+
+```sh
+python -m tools.research.prepare_market72 SOURCE OUTPUT --panel main
+python -m tools.research.prepare_market72 SOURCE OUTPUT --panel extra
+python -m src.research.market72 OUTPUT --journal JOURNAL
+python -m src.research.market72 OUTPUT/extra --reserved --journal JOURNAL
+```
+
+The [historical comparison and reproduction commands](reports/ranked-study.json) include a negative 2025 check and a positive October–December 2026 check. Performance depends on the period. The study models fills at scheduled bar openings. It cannot replay the live spread filter, variable manual entry times or the old top-ranked instrument at each moment. All 2026 selection and validation periods precede the final 2026 comparison in this study.
+
+The **Тренды** view retains up to 30 instruments ranked by 15m, 1h and 4h agreement, then spread. It is descriptive. Both screens use `/api/paper?signals=1`. The server records the source for new demo positions. Older records have unknown origin. Neither screen modifies BTC/ETH portfolios.
 
 Take-profit and stop-loss are optional absolute prices. The simulator checks available exit quotes (bid for a long and ask for a short) while the service runs, including with the dashboard closed. A trigger closes the entire position once at the observed quote, which can differ from the requested level. Exhausted margin takes priority. You can edit or remove either level for an open position.
 

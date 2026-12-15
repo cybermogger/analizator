@@ -428,6 +428,10 @@ main>#strategy-panel{padding:21px 24px;margin-bottom:var(--gap);background:radia
 .book-title .dot{color:var(--book)}
 .book-item strong{font-size:18px;color:var(--white)}
 #audit-content{margin:22px 0}
+@media(min-width:1480px){
+  #audit-content{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+}
+#portfolio-limit,#signal-limit{color:var(--body);font-size:13px;margin-top:14px}
 .history-card{padding:23px}
 .history-card h3{gap:12px;flex-wrap:wrap;font-size:21px}
 .history-card h3 small{font-size:12px;font-weight:500;letter-spacing:0;color:var(--violet)}
@@ -510,19 +514,22 @@ main:has(#paper-panel:not([hidden])) #connection{display:none}
 #rail-toggle .icon{width:21px;height:21px}
 #rail-toggle[aria-expanded=true]:not(:hover){background:none;border-color:transparent;color:var(--muted)}
 @media(min-width:901px){
+  #sidebar-toggle{display:flex;width:100%;height:36px;gap:11px;padding:0 12px;margin-bottom:10px;font-weight:500}
+  #sidebar-toggle:not(:hover){background:var(--field);border-color:var(--line);color:var(--body)}
+  #sidebar-toggle .icon{color:var(--violet)}
   .compact-rail{--rail:76px}
   .compact-rail .rail{padding-inline:13px}
-  .compact-rail .brand-row,.compact-rail .nav-link{padding:0;justify-content:center}
-  .compact-rail .brand span,.compact-rail .rail-bottom,.compact-rail .nav-link .count{display:none}
+  .compact-rail .brand-row,.compact-rail .nav-link,.compact-rail #sidebar-toggle{padding:0;justify-content:center}
+  .compact-rail .brand span,.compact-rail .rail-bottom,.compact-rail .nav-link .count,.compact-rail #sidebar-toggle span{display:none}
   .compact-rail .nav-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .compact-rail .nav-link .icon{width:21px;height:21px}
   .compact-rail nav h2{height:1px;margin:17px 9px;background:var(--line);font-size:0}
   .compact-rail nav h2:first-child{display:none}
-  .compact-rail #rail-toggle .icon{transform:scaleX(-1)}
+  .compact-rail #rail-toggle .icon,.compact-rail #sidebar-toggle .icon{transform:scaleX(-1)}
   .topbar{position:sticky;top:0;z-index:7;background:var(--bg)}
 }
 @media(max-width:900px){
-  #rail-toggle{display:none}
+  #rail-toggle,#sidebar-toggle{display:none}
 }
 @media(max-width:440px){
   .connection{font-size:0;gap:0}
@@ -530,6 +537,13 @@ main:has(#paper-panel:not([hidden])) #connection{display:none}
 }
 /* Calendar decisions and the independent market trend scanner. */
 #signal-source{color:var(--violet)}
+@media(max-width:570px){
+  #signals-panel .portfolio-switch,#strategy-panel .portfolio-switch{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%
+  }
+  #strategy-panel .portfolio-switch button{padding:9px 4px}
+  #signals-panel [data-signals="market"]{grid-column:1/-1}
+}
 #signal-time{margin-left:auto}
 #signal-message{color:var(--gold);margin-block:24px}
 #signal-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin:var(--gap) 0}

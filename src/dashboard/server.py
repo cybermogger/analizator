@@ -230,13 +230,31 @@ def create_dashboard_app(service: Any) -> web.Application:
             now = int(time.time()*1000)
             if request.query.get("signals") == "1":
                 from .ranking import paper_signals
+                from .relative import relative_watch
+                quotes = desk.quotes(now)
                 ranked = paper_signals(service.market_analysis.markets(30),
-                                       desk.quotes(now).values(), now)
-                if order and order.get("action") == "open" and not any(
-                        row["instrument_id"] == order.get("instrument_id") and row["side"] == order.get("side")
-                        for row in ranked):
-                    return respond({"error": "Сигнал изменился или устарел. Обновите список."}, 400)
-                return respond(dict(desk.view(now, order), ranked=ranked))
+                                       quotes.values(), now)
+                now = int(time.time()*1000)
+                feed = getattr(service.market_data, "relative_feed", None)
+                watch = relative_watch(feed, quotes, now)
+                research = relative_watch(feed, quotes, now, market72=True)
+                tracking = getattr(service.market_data, "forward_watch", None)
+                source = "trend"
+                if order and order.get("action") == "open":
+                    if request.query.get("mode") not in (None, "trend", "relative"):
+                        return respond({"error": "Этот метод доступен только для наблюдения."}, 400)
+                    eligible = ranked
+                    if request.query.get("mode") == "relative":
+                        source = "relative_v1"
+                        eligible = [r for r in watch["rows"] if r["state"] == "ready"
+                                    and str(r["decision_ms"]) == request.query.get("decision")]
+                    now = int(time.time()*1000)
+                    if not any(row["instrument_id"] == order.get("instrument_id")
+                               and row["side"] == order.get("side") and now < row["expires_at_ms"]
+                               for row in eligible):
+                        return respond({"error": "Сигнал изменился или устарел. Обновите список."}, 400)
+                return respond(dict(desk.view(now, order, source=source), ranked=ranked, relative=watch,
+                                    market72=research, forward=tracking.summary() if tracking else {}))
             return respond(desk.view(now, order))
         except ValueError as exc:
             return respond({"error": str(exc)}, 400)

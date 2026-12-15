@@ -128,6 +128,10 @@ async def test_paper_service_concurrent_refresh_expiry_month_and_telegram():
     assert len(calls) == 1 and state["status"] == "ready"
     assert state["next_rebalance_ms"] == state["next_settlement_ms"] == grid + STEP
     assert state["primary"] == "balanced"
+    assert set(state["portfolios"]) == {"balanced", "dual", "cautious", "adaptive"}
+    assert state["history"]["months"] == 35
+    assert state["history"]["cautious"]["losses"] == 5
+    assert state["history"]["adaptive"]["losses"] == 5
     assert "USDT" in (await chat.handle("/status"))[0]
     clock[0] += STEP
     assert not service.snapshot()["portfolios"] and service.snapshot()["status"] == "stale"

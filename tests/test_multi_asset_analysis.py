@@ -156,6 +156,9 @@ def test_nonlegacy_perpetual_gets_real_causal_multitimeframe_analysis():
     instrument = make_instrument("binance", "usdm", "1000PEPE", "USDT", "1000PEPEUSDT", MarketType.PERPETUAL)
     data, provider = make_market_data(instrument)
     service = MultiAssetAnalysisService(data, {"instruments_per_cycle": 1, "minimum_history": 25})
+    # The book and timestamps above use the module's fixture clock. Test collection
+    # or other suites may take longer than the live quote freshness threshold.
+    service._now_ms = lambda: NOW + 1000
     health = asyncio.run(service.refresh_once())
     card = service.get(instrument.instrument_id)
     assert card is not None and card["observation_status"] == "OBSERVED"

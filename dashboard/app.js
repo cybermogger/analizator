@@ -410,7 +410,17 @@ async function refreshX(){
 }
 
 // The weekly portfolio and five-minute market watch are independent feeds.
-const variants = {balanced:'Balanced', dual:'Dual'};
+const variants = {balanced:'Balanced', dual:'Dual', cautious:'Умеренный', adaptive:'Адаптивный'};
+const portfolioLimits = {
+  cautious:'«Умеренный» использует сигналы Balanced. При еженедельном пересмотре целевое плечо каждой части ограничено 2× до расходов. После изменения цен и списания расходов фактическое плечо может быть выше.',
+  adaptive:'«Адаптивный» использует сигналы Balanced. Раз в неделю он оценивает совместные движения BTC и ETH за 21 день. Для трёх частей портфеля цель по дневной волатильности — до 3%, плечо при пересмотре — до 3× до расходов. Для базовой части лимит остаётся 1,5×. Фактическое плечо и потери могут быть выше.'
+};
+
+function showPortfolioLimits(id, keys){
+  const note=$(id);
+  note.textContent=keys.map(k=>portfolioLimits[k]).filter(Boolean).join(' ');
+  note.hidden=!note.textContent;
+}
 const books = {
   base:'Базовая часть', capped8:'Окно 21 день', long7:'Окно 84 дня',
   long8:'Окно 84 дня', slow10:'Окно 56 дней',
@@ -487,6 +497,7 @@ function drawStrategy(){
     button.setAttribute('aria-pressed',String(button.dataset.portfolio===name));
   }
   $('portfolio-role').textContent=name===(data?.primary||'balanced')?'Основной портфель':'Для сравнения';
+  showPortfolioLimits('portfolio-limit',[name]);
   if(!data)return;
   drawSignals();
   const status=$('strategy-status'), connection=$('connection'), message=$('strategy-message');
@@ -614,6 +625,7 @@ function drawSignals(){
   const live=strategy.live?.expires_at_ms>Date.now()?strategy.live.portfolios[view]:null;
   const events=[...(book.signals||[])].sort((a,b)=>b.at_ms-a.at_ms);
   $('signal-source').textContent=(view===strategy.primary?'Основной портфель':'Для сравнения')+' · '+strategy.currency;
+  showPortfolioLimits('signal-limit',[view]);
   $('signal-time').textContent='Срез '+utc(strategy.as_of_ms);
   $('signal-cards').replaceChildren(...(live||book).positions.map(p=>signalCard(p,events,live)));
   $('signal-count').textContent=Array.isArray(book.signals)?events.length:'—';
@@ -691,6 +703,7 @@ function drawTrendSignals(){
 function drawHistory(data){
   const history=data.history;
   const host=$('audit-content');
+  showPortfolioLimits('history-limit',Object.keys(portfolioLimits).filter(k=>history?.[k]));
   if(!history?.balanced || !history?.dual){
     $('history-period').textContent='';
     host.replaceChildren(el('p','wait','Результаты бэктеста сейчас недоступны.'));
@@ -701,6 +714,7 @@ function drawHistory(data){
   host.replaceChildren();
   for(const [key,name] of Object.entries(variants)){
     const row=history[key];
+    if(!row)continue;
     const card=el('article','history-card');
     const heading=el('h3','',name);
     heading.append(el('small','',key===data.primary?'Основной':'Для сравнения'));
@@ -726,9 +740,20 @@ async function refreshStrategy(){
          Date.now() >= data.next_settlement_ms){
         data.status='stale';
         data.message='Срез устарел. Ждём обновления цен и ставок финансирования.';
-      }else if(!Object.keys(variants).every(k=>Array.isArray(data.portfolios?.[k]?.positions) &&
+      }else if(!['balanced','dual'].every(k=>Array.isArray(data.portfolios?.[k]?.positions) &&
         Array.isArray(data.portfolios[k].books) && Number.isFinite(data.portfolios[k].equity))){
         throw Error('Incomplete portfolios');
+      }else{
+        // A running daemon can serve updated static assets before its next start.
+        // Preserve the original portfolios without inventing comparison data.
+        for(const key of Object.keys(portfolioLimits)){
+          const book=data.portfolios[key];
+          const missing=!Array.isArray(book?.positions) || !Array.isArray(book.books) || !Number.isFinite(book.equity);
+          for(const button of document.querySelectorAll('[data-portfolio="'+key+'"],[data-signals="'+key+'"]')){
+            button.hidden=missing;
+          }
+          if(missing && selectedPortfolio===key)selectedPortfolio='balanced';
+        }
       }
     }
     strategy=data;
@@ -796,15 +821,19 @@ document.addEventListener('keydown',e=>{
   }
 });
 const tabs=new Map([...rail.querySelectorAll('[data-tab]')].map(button=>[button.dataset.tab,button]));
-const railToggle=$('rail-toggle');
+const railToggles=[$('rail-toggle'),$('sidebar-toggle')];
 function setCompact(compact){
   document.body.classList.toggle('compact-rail',compact);
-  railToggle.title=compact?'Развернуть меню':'Свернуть меню';
-  railToggle.setAttribute('aria-label',railToggle.title);
-  railToggle.setAttribute('aria-expanded',String(!compact));
+  const label=compact?'Развернуть меню':'Свернуть меню';
+  for(const toggle of railToggles){
+    toggle.title=label;
+    toggle.setAttribute('aria-label',label);
+    toggle.setAttribute('aria-expanded',String(!compact));
+  }
+  $('sidebar-toggle').querySelector('span').textContent=label;
 }
 try { setCompact(localStorage.getItem('analizator.compactRail')==='1'); } catch { setCompact(false); }
-railToggle.addEventListener('click',()=>{
+for(const toggle of railToggles)toggle.addEventListener('click',()=>{
   const compact=!document.body.classList.contains('compact-rail');
   setCompact(compact);
   try { localStorage.setItem('analizator.compactRail',compact?'1':'0'); } catch {}

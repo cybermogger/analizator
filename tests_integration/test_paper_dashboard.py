@@ -151,4 +151,53 @@ async def test_ranked_paper_signal_rechecked_and_closed_without_browser(storage)
         service.market_data.paper_markets.mark(int(time.time()*1000))
         result = await (await client.get(url)).json()
         assert result["history"][0]["reason"] == "take_profit"
+        assert result["history"][0]["entry_source"] == "trend"
         assert not result["positions"]
+
+
+async def test_relative_window_rechecked_no_fallback_to_trend_and_source_persisted(storage, monkeypatch):
+    from src.dashboard import server
+    from src.dashboard.relative import HOUR, QUARTER
+
+    service, prices = fixture_service(storage)
+    boundary = HOUR * 500000
+    now = boundary + QUARTER + 3000
+    monkeypatch.setattr(server, "time", NS(time=lambda: now / 1000))
+    for book in prices.values():
+        book.metadata.received_at_ms = now
+        book.metadata.exchange_timestamp_ms = now - 1
+    prices["SOL-perp"].bid, prices["SOL-perp"].ask = 8.5, 8.501
+    prices["SOL-perp"].metadata.exchange_time_kind = "EXCHANGE_EVENT"
+    candles = {base: [NS(interval="1h", closed=True, open_time_ms=boundary - (37-i)*HOUR,
+                         close=100 if base == "BTC" else (104 if i == 36 else 100 + i%2*.1),
+                         volume=20 if i==36 else 10) for i in range(37)] for base in ["BTC", "SOL"]}
+    service.market_data.relative_feed = NS(contracts=lambda: {"SOL":"SOL-perp", "BTC":"BTC-perp"},
+                                           histories=lambda _: candles)
+    service.market_analysis = NS(markets=lambda _: [])
+    url = "/api/paper?signals=1&mode=relative&decision="
+    async with TestClient(TestServer(create_dashboard_app(service))) as client:
+        headers = {"Origin": str(client.make_url("/")).rstrip("/"), "X-Paper-Trade": "1"}
+        state = await (await client.get(url)).json()
+        assert state["relative"]["rows"][0]["state"] == "ready" and not state["ranked"]
+        order = dict(action="open", instrument_id="SOL-perp", side="short", margin=83.33, leverage=1,
+                     request_id="relative")
+        assert (await client.post(url+str(boundary-HOUR), json=order, headers=headers)).status == 400
+        url += str(boundary)
+        assert state["market72"]["status"] == "loading"
+        assert (await client.post(url.replace("mode=relative", "mode=market72"),
+                                  json=order, headers=headers)).status == 400
+        assert (await client.post(url, json=dict(order, side="long"), headers=headers)).status == 400
+        prices["SOL-perp"].ask = 8.6
+        assert (await client.post(url, json=order, headers=headers)).status == 400
+        prices["SOL-perp"].ask = 8.501
+        result = await (await client.post(url, json=order, headers=headers)).json()
+        position, = result["positions"]
+        assert position["entry_source"] == "relative_v1"
+        assert ManualPaper(storage).open_instrument_ids() == ["SOL-perp"]
+        close = dict(action="close", position_id=position["position_id"], request_id="exit")
+        result = await (await client.post("/api/paper", json=close, headers=headers)).json()
+        assert result["history"][0]["entry_source"] == "relative_v1"
+        duplicate = await client.post(url, json=dict(order, request_id="second"), headers=headers)
+        assert duplicate.status == 400
+        assert "уже была" in (await duplicate.json())["error"]
+        assert not service.market_data.paper_markets.ledger.open_instrument_ids()

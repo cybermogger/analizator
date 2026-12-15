@@ -120,17 +120,30 @@ def test_each_workspace_has_a_button_and_only_the_portfolio_starts_visible(page)
     assert targets["overview"] == "strategy-panel"
     assert [b.get("data-tab") for b in buttons if b.get("aria-pressed") == "true"] == ["overview"]
     assert all(b.find("span[@class='nav-label']").text.strip() for b in buttons)
-    for key, expanded in [("rail-toggle", "true"), ("menu", "false")]:
-        toggle = page.find(f".//button[@id='{key}']")
-        assert toggle.get("aria-controls") == "rail"
-        assert toggle.get("aria-expanded") == expanded
     assert not page.findall(".//nav/a")
+
+
+def test_sidebar_and_header_both_have_accessible_desktop_toggles(page):
+    sidebar = page.find(".//aside[@id='rail']/button[@id='sidebar-toggle']")
+    header = page.find(".//header/button[@id='rail-toggle']")
+    for button in (sidebar, header):
+        assert button is not None
+        assert button.get("type") == "button"
+        assert button.get("aria-controls") == "rail"
+        assert button.get("aria-expanded") == "true"
+        assert button.get("aria-label") == button.get("title") == "Свернуть меню"
+    assert sidebar.find("span").text == sidebar.get("aria-label")
+    mobile = page.find(".//header/button[@id='menu']")
+    assert mobile.get("aria-controls") == "rail"
+    assert mobile.get("aria-expanded") == "false"
+    assert page.find(".//aside[@id='rail']//button[@id='menu-close']") is not None
 
 
 def test_strategy_signals_and_trend_observations_have_separate_controls(page):
     panel = page.find(".//section[@id='signals-panel']")
     controls = {b.get("data-signals"): b.get("aria-controls") for b in panel.iter("button")}
-    assert controls == {"balanced": "signal-data", "dual": "signal-data", "market": "trend-data"}
+    assert controls == {"balanced": "signal-data", "dual": "signal-data",
+                        "cautious": "signal-data", "adaptive": "signal-data", "market": "trend-data"}
     for key in ("signal-data", "trend-data"):
         assert "hidden" in panel.find(f".//div[@id='{key}']").attrib
     assert panel.find(".//div[@id='signal-data']/div/div[@id='signal-list']") is not None
@@ -144,9 +157,13 @@ def test_calendar_is_the_primary_view_and_prices_have_no_legacy_signal_source(pa
     assert nodes["strategy-status"].get("role") == "status"
     assert "hidden" in nodes["strategy-data"].attrib
     controls = {n.get("data-portfolio"): n for n in page.iter("button") if n.get("data-portfolio")}
-    assert set(controls) == {"balanced", "dual"}
+    assert set(controls) == {"balanced", "dual", "cautious", "adaptive"}
     assert controls["balanced"].get("aria-pressed") == "true"
     assert controls["dual"].get("aria-pressed") == "false"
+    assert controls["cautious"].get("aria-pressed") == "false"
+    assert controls["cautious"].text == "Умеренный"
+    assert controls["adaptive"].get("aria-pressed") == "false"
+    assert controls["adaptive"].text == "Адаптивный"
     script = (ROOT / "app.js").read_text(encoding="utf-8")
     assert "/api/strategy" in script and "/api/snapshot" in script
     for legacy in ("/api/best", "/api/forecasts", "/api/signal-audit", "/api/event-ai"):

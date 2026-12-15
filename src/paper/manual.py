@@ -135,6 +135,8 @@ class ManualPaper:
             for name in ("take_profit", "stop_loss"):
                 storage._ensure_column("manual_paper_positions_v1", name, "REAL")
             storage._ensure_column("manual_paper_positions_v1", "simulated_margin", "INTEGER DEFAULT 0")
+            # Old trades have no reliable attribution. Never infer it from the symbol.
+            storage._ensure_column("manual_paper_positions_v1", "entry_source", "TEXT")
         storage.execute("""CREATE UNIQUE INDEX IF NOT EXISTS manual_paper_one_open_v1
             ON manual_paper_positions_v1(instrument_id) WHERE closed_at_ms IS NULL""")
         storage.execute("""CREATE TABLE IF NOT EXISTS manual_paper_requests_v1 (
@@ -156,7 +158,37 @@ class ManualPaper:
                     realized_profit=sums["profit"], realized_loss=sums["loss"], realized_net=net)
 
     @staticmethod
-    def _open(db, order, quotes, now):
+    def _source_stats(db):
+        """All closed trades by opening method, independent of the recent history limit."""
+        rows = db.execute("""
+            WITH closed AS (
+                SELECT CASE WHEN entry_source IN ('relative_v1', 'trend', 'manual')
+                            THEN entry_source ELSE 'unknown' END AS source,
+                       gross - entry_fee - exit_fee AS net,
+                       entry_fee + exit_fee AS fees
+                FROM manual_paper_positions_v1 WHERE closed_at_ms IS NOT NULL
+            )
+            SELECT source, COUNT(*) AS count, SUM(net > 0) AS wins, SUM(net < 0) AS losses,
+                   SUM(net) AS net, SUM(fees) AS fees, MIN(net) AS worst
+            FROM closed GROUP BY source
+        """)
+        empty = dict(count=0, wins=0, losses=0, net=0., fees=0., max_loss=0.)
+        groups = {name: empty.copy() for name in ("relative_v1", "trend", "manual", "unknown")}
+        for row in rows:
+            stats = dict(row)
+            source = stats.pop("source")
+            stats["max_loss"] = min(0., stats.pop("worst"))
+            groups[source] = stats
+        total = {key: sum(item[key] for item in groups.values())
+                 for key in ("count", "wins", "losses", "net", "fees")}
+        total["max_loss"] = min(item["max_loss"] for item in groups.values())
+        for item in (total, *groups.values()):
+            item["breakeven"] = item["count"] - item["wins"] - item["losses"]
+            item["avg_net"] = item["net"] / item["count"] if item["count"] else 0.
+        return {"total": total, "by_source": groups}
+
+    @staticmethod
+    def _open(db, order, quotes, now, source):
         iid, side = order["instrument_id"], order["side"]
         q = _quote(quotes, iid, now)
         if q is None:
@@ -167,6 +199,11 @@ class ManualPaper:
         if db.execute("""SELECT 1 FROM manual_paper_positions_v1
                          WHERE instrument_id=? AND closed_at_ms IS NULL""", (iid,)).fetchone():
             raise ValueError("По этому инструменту уже есть открытая позиция.")
+        if source == "relative_v1" and db.execute(
+                """SELECT 1 FROM manual_paper_positions_v1
+                   WHERE instrument_id=? AND entry_source=? AND opened_at_ms>=? LIMIT 1""",
+                (iid, source, now - now % 3_600_000)).fetchone():
+            raise ValueError("По этому часовому сигналу сделка уже была открыта.")
         notional = margin * leverage
         fee = notional * FEE_RATE
         if margin + fee > ManualPaper._account(db)["available"]:
@@ -182,12 +219,12 @@ class ManualPaper:
         db.execute("""INSERT INTO manual_paper_positions_v1 (
             position_id, instrument_id, base, quote, venue, market_type, side,
             margin, leverage, units, entry_price, entry_fee, entry_received_at_ms, opened_at_ms,
-            entry_exchange_time_ms, take_profit, stop_loss, simulated_margin
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            entry_exchange_time_ms, take_profit, stop_loss, simulated_margin, entry_source
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                    (uuid.uuid4().hex, *(q[k] for k in _IDENTITY), side,
                     margin, leverage, units, price, fee, q["received_at_ms"], now,
                     q.get("exchange_time_ms"), order.get("take_profit"), order.get("stop_loss"),
-                    int(order.get("simulated_margin", False))))
+                    int(order.get("simulated_margin", False)), source))
 
     @staticmethod
     def _positions(db, quotes, now, close_id=None):
@@ -196,7 +233,7 @@ class ManualPaper:
         positions = db.execute("""SELECT position_id, instrument_id, base, quote, venue, market_type,
                                   side, margin, leverage, units, entry_price, entry_fee,
                                   entry_received_at_ms, entry_exchange_time_ms, opened_at_ms,
-                                  take_profit, stop_loss, simulated_margin
+                                  take_profit, stop_loss, simulated_margin, entry_source
                                   FROM manual_paper_positions_v1
                                   WHERE closed_at_ms IS NULL ORDER BY opened_at_ms DESC, rowid DESC""").fetchall()
         for row in positions:
@@ -228,7 +265,7 @@ class ManualPaper:
             raise ValueError("Открытая позиция не найдена.")
         return active
 
-    def _process(self, order, quotes, now):
+    def _process(self, order, quotes, now, source="manual"):
         payload = _validate(order) if order is not None else None
         db = self.storage._connection
         # A concurrent click cannot double-spend available margin or fill twice.
@@ -245,7 +282,7 @@ class ManualPaper:
             active = self._positions(db, quotes, now, close_id)
             if order:
                 if order["action"] == "open":
-                    self._open(db, order, quotes, now)
+                    self._open(db, order, quotes, now, source)
                     active = self._positions(db, quotes, now)
                 elif order["action"] == "protect":
                     pos = next((p for p in active if p["position_id"] == order["position_id"]), None)
@@ -277,6 +314,7 @@ class ManualPaper:
                                     pos["simulated_margin"], pos["position_id"]))
                 db.execute("INSERT INTO manual_paper_requests_v1 VALUES (?,?)", (order["request_id"], payload))
             result = self._account(db)
+            result["source_stats"] = self._source_stats(db)
             history = db.execute("""SELECT *, entry_fee + exit_fee AS fees,
                                      gross - entry_fee - exit_fee AS net
                                      FROM manual_paper_positions_v1 WHERE closed_at_ms IS NOT NULL
@@ -290,10 +328,10 @@ class ManualPaper:
         return {**result, "equity": equity, "unrealized": unrealized, "leverage": leverage,
                 "positions": active, "history": [dict(row) for row in history]}
 
-    def execute(self, order, quotes, now_ms):
+    def execute(self, order, quotes, now_ms, *, source="manual"):
         if order is None:
             raise ValueError("Заявка не передана.")
-        return self._process(order, quotes, now_ms)
+        return self._process(order, quotes, now_ms, source)
 
     def snapshot(self, quotes, now_ms):
         return self._process(None, quotes, now_ms)

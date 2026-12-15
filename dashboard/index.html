@@ -6,14 +6,15 @@
   <meta name="theme-color" content="#070709">
   <title>Analizator — Портфель BTC и ETH</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23a486ff' d='M1 31 16 4h6L9 31zm13 0 10-18 11 18h-9l-2-5h-7z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css?v=signals-3">
-  <link rel="stylesheet" href="/paper.css?v=orders-2">
-  <script src="/app.js?v=signals-3" defer></script>
-  <script src="/paper.js?v=orders-2" defer></script>
+  <link rel="stylesheet" href="/app.css?v=rail-5">
+  <link rel="stylesheet" href="/paper.css?v=watch-3">
+  <script src="/app.js?v=rail-5" defer></script>
+  <script src="/paper.js?v=watch-3" defer></script>
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
     <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m7-11-3 3 3 3"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m11 6-6 6 6 6m8-12-6 6 6 6"/></symbol>
     <symbol id="i-signals" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 7a6.5 6.5 0 0 0 0 10M16 7a6.5 6.5 0 0 1 0 10M5 4a10.5 10.5 0 0 0 0 16M19 4a10.5 10.5 0 0 1 0 16"/></symbol>
     <symbol id="i-best" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5m-4 2v6m-5 0h10"/></symbol>
     <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 9V7H5a2 2 0 0 1-.5-3.94L17 2v5M3 5v13c0 1.1.9 2 2 2h15v-4"/><path d="M17 11h4v5h-4a2.5 2.5 0 0 1 0-5Z"/></symbol>
@@ -52,6 +53,9 @@
         </a>
         <button id="menu-close" class="icon-button mobile" aria-label="Закрыть меню"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
+      <button type="button" class="icon-button" id="sidebar-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="rail" aria-expanded="true">
+        <svg class="icon" aria-hidden="true"><use href="#i-collapse"></use></svg><span>Свернуть меню</span>
+      </button>
       <nav aria-label="Разделы терминала">
         <h2>Стратегия</h2>
         <button class="nav-link" data-tab="overview" aria-controls="strategy-panel" aria-pressed="true" aria-current="page">
@@ -61,7 +65,7 @@
           <svg class="icon" aria-hidden="true"><use href="#i-signals"></use></svg><span class="nav-label">Сигналы</span>
         </button>
         <button class="nav-link" data-tab="best" aria-controls="best-panel" aria-pressed="false">
-          <svg class="icon" aria-hidden="true"><use href="#i-best"></use></svg><span class="nav-label">Лучший сигнал</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-best"></use></svg><span class="nav-label">Проверка сигналов</span>
         </button>
         <button class="nav-link" data-tab="paper" aria-controls="paper-panel" aria-pressed="false">
           <svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg><span class="nav-label">Демо-торговля</span>
@@ -114,11 +118,14 @@
           <div class="portfolio-switch" role="group" aria-label="Показать расчёт портфеля">
             <button type="button" data-portfolio="balanced" aria-controls="strategy-data" aria-pressed="true">Balanced</button>
             <button type="button" data-portfolio="dual" aria-controls="strategy-data" aria-pressed="false">Dual</button>
+            <button type="button" data-portfolio="cautious" aria-controls="strategy-data" aria-pressed="false">Умеренный</button>
+            <button type="button" data-portfolio="adaptive" aria-controls="strategy-data" aria-pressed="false">Адаптивный</button>
           </div>
           <span id="portfolio-role">Основной портфель</span>
           <span id="strategy-status" role="status" class="wait">Проверяем данные…</span>
         </div>
         <div id="strategy-data" hidden>
+          <p class="strategy-note" id="portfolio-limit" hidden></p>
           <dl id="portfolio-summary"></dl>
           <dl id="portfolio-ledger" aria-label="Результат с начала месяца"></dl>
           <div id="positions" aria-label="Расчётные позиции BTC и ETH"></div>
@@ -142,6 +149,8 @@
           <div class="portfolio-switch" role="group" aria-label="Источник сигналов">
             <button type="button" data-signals="balanced" aria-controls="signal-data" aria-pressed="true">Balanced</button>
             <button type="button" data-signals="dual" aria-controls="signal-data" aria-pressed="false">Dual</button>
+            <button type="button" data-signals="cautious" aria-controls="signal-data" aria-pressed="false">Умеренный</button>
+            <button type="button" data-signals="adaptive" aria-controls="signal-data" aria-pressed="false">Адаптивный</button>
             <button type="button" data-signals="market" aria-controls="trend-data" aria-pressed="false">Тренды рынка</button>
           </div>
           <span id="signal-source"></span>
@@ -149,6 +158,7 @@
         </div>
         <p id="signal-message" role="status">Загружаем сигналы…</p>
         <div id="signal-data" hidden>
+          <p class="strategy-note" id="signal-limit" hidden></p>
           <div id="signal-cards"></div>
           <div class="panel signal-log">
             <div class="signal-heading">
@@ -162,7 +172,7 @@
         </div>
         <div id="trend-data" class="panel signal-log" hidden>
           <h2>Совпадение трендов</h2>
-          <p class="strategy-note">Отслеживаемые инструменты с одним направлением на 15 мин, 1 ч и 4 ч. Это рыночные наблюдения. Они не меняют позиции Balanced и Dual.</p>
+          <p class="strategy-note">Отслеживаемые инструменты с одним направлением на 15 мин, 1 ч и 4 ч. Эти наблюдения не меняют позиции портфелей BTC и ETH.</p>
           <div id="trend-list"></div>
         </div>
       </section>
@@ -172,28 +182,80 @@
             <h2>Сигналы рынка <span class="count" id="best-count">0</span></h2>
             <button type="button" class="pd-close" id="to-paper">Мой демосчёт</button>
           </div>
-          <p class="strategy-note">Вверху пары с совпадением трендов на 15 мин, 1 ч и 4 ч, затем на двух интервалах. При равенстве первым идёт меньший спред. Рейтинг охватывает до 30 инструментов из расширенного анализа и не влияет на Balanced и Dual.</p>
+          <div class="portfolio-switch pd-methods" role="group" aria-label="Метод отбора">
+            <button type="button" id="study-mode" aria-pressed="true">Проверка 72 ч</button>
+            <button type="button" id="relative-mode" aria-pressed="false">К BTC · 24 ч</button>
+            <button type="button" id="trend-mode" aria-pressed="false">Тренды</button>
+          </div>
+          <p id="method-note" class="strategy-note"></p>
+          <div id="relative-status" class="panel"></div>
           <div class="pd-head pd-filters">
             <div class="portfolio-switch" role="group" aria-label="Направление сигнала">
               <button data-rank-side="all" aria-pressed="true">Все</button>
               <button data-rank-side="long" aria-pressed="false">Лонг</button>
               <button data-rank-side="short" aria-pressed="false">Шорт</button>
             </div>
-            <label class="search-label"><svg class="icon" aria-hidden="true"><use href="#i-find"></use></svg><input type="search" id="best-search" placeholder="Найти монету" aria-label="Поиск по сигналам"></label>
+            <label class="search-label"><svg class="icon" aria-hidden="true"><use href="#i-find"></use></svg><input type="search" id="best-search" placeholder="Монета" aria-label="Поиск по сигналам"></label>
           </div>
           <div id="best-list"></div>
+          <section id="relative-monitor" class="panel" aria-label="Состояние монет"></section>
+          <section id="forward-results" class="panel" hidden aria-label="Проверка на новых котировках"></section>
+        </div>
+        <aside id="study-guide" class="panel">
+          <span class="pd-badge">Только наблюдение</span>
+          <h2>Проверка на других монетах</h2>
+          <p>8 монет, 486 сделок. В трёх годах из четырёх результат отрицательный. Открытие позиций по этому методу отключено.</p>
+          <dl class="pd-totals">
+            <div><dt>2023</dt><dd class="long">+49,14 $</dd></div>
+            <div><dt>2024</dt><dd class="short">−48,90 $</dd></div>
+            <div><dt>2025</dt><dd class="short">−1,61 $</dd></div>
+            <div><dt>2026 по 13 декабря</dt><dd class="short">−22,04 $</dd></div>
+          </dl>
+          <p>В начале каждого года счёт снова равен 1 000 $. Учтены фандинг и расходы 0,075% с каждой стороны.</p>
+          <h2>Что отслеживаем</h2>
+          <p>Ищем резкое отклонение монеты от BTC. Направление возврата должно совпасть с движением рынка.</p>
+          <dl class="pd-totals">
+            <div><dt>Отклонение за 4 ч</dt><dd>от 3 σ</dd></div>
+            <div><dt>Объём к медиане</dt><dd>от 2×</dd></div>
+            <div><dt>Цена за 4 ч</dt><dd>±1,5% и более</dd></div>
+            <div><dt>Спред</dt><dd>до 0,05%</dd></div>
+          </dl>
+          <details class="pd-rules">
+            <summary>Как считаем направление и размер</summary>
+            <p>Каждая из 12 монет даёт по голосу за 3, 7 и 14 дней. Рост даёт +1, снижение −1, неизменная цена 0. При равенстве голосов сигнал пропускаем. BTC участвует только в расчёте.</p>
+            <p>На одну монету приходится до 83,33 $. При дневной волатильности выше 3% за последнюю неделю размер пропорционально уменьшается. Возможные потери этим не ограничены.</p>
+          </details>
+        </aside>
+        <div id="relative-guide" class="panel" hidden>
+          <span class="pd-badge">Эксперимент · Binance USDT</span>
+          <p class="pd-warning">Убыток в 4 из 6 годовых периодов. В 2025 году на 1 000 $ результат составил −191,81 $, в 2026 году по 13 декабря +238,32 $.</p>
+          <h2>Когда появится сигнал</h2>
+          <p>Проверяем 11 монет после закрытия часа. Ищем резкое отклонение от BTC и рассчитываем на обратное движение.</p>
+          <dl class="pd-totals">
+            <div><dt>Отклонение за 4 ч</dt><dd>от 3 σ</dd></div>
+            <div><dt>Объём за час к медиане</dt><dd>от 2×</dd></div>
+            <div><dt>Изменение цены за 4 ч</dt><dd>от 1,5% по модулю</dd></div>
+            <div><dt>Спред при входе</dt><dd>до 0,05%</dd></div>
+          </dl>
+          <p>Вход доступен с 15-й до 30-й минуты часа. Горизонт проверки — 24 часа. Демо-позицию нужно закрыть вручную либо задать уровни выхода.</p>
+          <details class="pd-rules">
+            <summary>Как проверяли на истории</summary>
+            <p>На проверке в 2025 году из 686 сделок 49,9% закрылись в плюс. Просадка по 15-минутным отметкам достигала 37,15%. На отрезке 2026 года из 140 сделок в плюс закрылись 63,6%, просадка составила 5,60%. На ноябрь пришлось 69% прибыли.</p>
+            <p>На сделку выделяли 83,33 $ без плеча. Вход через 15 минут, выход через 24 часа. Учтены фандинг и 0,075% расходов на каждую сторону. В демо цены и время зависят от пользователя, фандинг отсутствует. История не гарантирует прибыль.</p>
+          </details>
         </div>
       </section>
       <section id="paper-panel" hidden aria-label="Демо-торговля"></section>
       <section id="audit-panel" class="panel" hidden>
         <div class="panel-head"><div>
           <div class="section-kicker">BINANCE USDⓈ-M · BTC / ETH · ФЬЮЧЕРСЫ</div>
-          <h2>Balanced и Dual на истории</h2>
+          <h2>Сравнение портфелей на истории</h2>
           <p id="history-period"></p>
         </div></div>
         <div id="audit-content">Загружаем результаты…</div>
+        <p class="strategy-note" id="history-limit" hidden></p>
         <p class="strategy-note">Бэктест выполнен только для Binance USDⓈ-M. На Hyperliquid цены и ставки финансирования отличаются.</p>
-        <p class="strategy-note">Учтены комиссии, спред, проскальзывание и финансирование. Максимальная просадка учитывает реинвестирование и пики капитала на границах месяцев.</p>
+        <p class="strategy-note">Учтены комиссии, спред, проскальзывание и финансирование. Максимальная просадка рассчитана с реинвестированием по срезам каждые 8 часов. Между срезами падение могло быть сильнее.</p>
         <p class="strategy-note">Варианты подобраны на исторических данных. Положительный результат симуляции не гарантирует прибыль в будущем.</p>
       </section>
       <section id="x-panel" class="panel" hidden><div class="panel-head"><div><div class="section-kicker">СОЦИАЛЬНЫЙ КОНТЕКСТ</div><h2>X / Twitter</h2><p>Публикации источников не меняют оценки автоматически.</p></div></div><p id="x-state" class="estimate-note">Проверяем подключение…</p><div id="x-accounts" class="x-accounts"></div></section>

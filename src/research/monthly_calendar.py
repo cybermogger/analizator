@@ -1,7 +1,7 @@
 """Compare monthly risk allocations on all 28 common start days. Offline only."""
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -34,6 +34,48 @@ PORTFOLIOS = {
                  ('slow10', .30, Allocation('constant', 0, .50, .50))],
 }
 SCENARIOS = {'standard': (1., 0), 'double': (2., 0), 'delayed': (2., 1)}
+
+
+def cautious_rules():
+    """Same Balanced allocations, exits and signals, with smaller weekly orders.
+
+    The cap applies before fees when sizing each collateral account. Effective
+    leverage can grow above the target as prices move between decisions.
+    Keep the original study's rule table and portfolio checksum unchanged.
+    """
+    return {tag: replace(rule, gross=min(rule.gross, 2.)) for tag, rule in RULES.items()}
+
+
+ADAPTIVE_CAP = 3.
+ADAPTIVE_DAILY_VOL = .03
+ADAPTIVE_DAYS = 21
+
+
+def adaptive_rules():
+    return {tag: replace(rule, gross=min(rule.gross, ADAPTIVE_CAP)) for tag, rule in RULES.items()}
+
+
+def adaptive_signals(daily, stamps, targets):
+    """Scale each non-BASE Balanced sleeve using its own BTC/ETH covariance.
+
+    The Monday forecast uses 21 daily log returns ending at Sunday's open.
+    No intraperiod rescaling. Replay applies the weekly cap, costs and exits.
+    """
+    returns = np.log(daily.loc[:, list(SYMBOLS)].shift()).diff()
+    rolling = returns.rolling(ADAPTIVE_DAYS).cov()
+    covariance = np.stack([rolling.xs(symbol, level=1).reindex(stamps, method='ffill').to_numpy()
+                           for symbol in SYMBOLS], axis=1)
+    if not np.isfinite(covariance).all():
+        raise ValueError('Insufficient covariance history')
+    adjusted = dict(targets)
+    for tag, _, _ in PORTFOLIOS['balanced']:
+        key = RULES[tag].sizing
+        weights = targets[key]
+        variance = np.einsum('ti,tij,tj->t', weights, covariance, weights)
+        sigma = ADAPTIVE_CAP * np.sqrt(np.maximum(0., variance))
+        scale = np.minimum(1., ADAPTIVE_DAILY_VOL / np.maximum(sigma, 1e-10))
+        adjusted[key] = weights * scale[:, None]
+    return adjusted
 
 
 def allocations(net, components):
@@ -89,11 +131,16 @@ def distribution(reports):
     return dict(positive_starts=sum(s['geometric_pct']>0 for s in reports),**quantiles)
 
 
-def simulate_market(folder, december):
+def market_data(folder, december):
     daily, prices, rates = inputs(folder, december)
     if tuple(prices.columns) != SYMBOLS:
         raise ValueError('BTC/ETH order')
-    return (prices, rates, *extremes(folder,prices), signals(daily,prices.index))
+    return daily, prices, rates, *extremes(folder, prices)
+
+
+def simulate_market(folder, december):
+    daily, prices, rates, high, low = market_data(folder, december)
+    return prices, rates, high, low, signals(daily, prices.index)
 
 
 def boundaries(offset):

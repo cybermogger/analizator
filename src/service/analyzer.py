@@ -79,6 +79,12 @@ class AnalyzerService:
             from .portfolio_quotes import PaperMarkets
             from src.paper.manual import ManualPaper
             self.calendar_strategy = CalendarStrategy(calendar.get("source", "binance"))
+            if (config.get("market_analysis", {}).get("relative_watch", False)
+                    and config["providers"].get("binance", {}).get("enabled", False)):
+                from .relative_feed import RelativeFeed
+                from .forward_watch import ForwardWatch
+                self.market_data.relative_feed = RelativeFeed(self.market_data)
+                self.market_data.forward_watch = ForwardWatch(self.storage, self.market_data)
             self.market_data.paper_markets = PaperMarkets(
                 self.market_data, ManualPaper(self.storage), self.calendar_strategy
             )
