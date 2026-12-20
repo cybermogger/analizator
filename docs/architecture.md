@@ -1,5 +1,7 @@
 # Runtime Architecture
 
+Analizator separates its local Python service from the [public demo](https://cybermogger.github.io/analizator/). The standalone browser client in `docs/demo/` serves two versioned research exports, requests public spot quotes and calculates hypothetical outcomes in memory. It never calls the local service. Portfolio state, notifications and the forward observation ledger belong to the Python process.
+
 The service is one Python process with isolated async workers. It is read-only at every exchange/chain boundary; Phase 5 is shadow accounting only. No model is promoted as a result of Phase 6.
 
 ```text

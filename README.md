@@ -1,4 +1,31 @@
-# Multi-venue Crypto Intelligence Analyzer
+# Analizator · Crypto Intelligence Analyzer
+
+**Как меняется результат торгового сигнала после комиссий и фандинга?** Analizator сравнивает портфели BTC и ETH, проверяет сигналы на разных монетах и показывает, как размер позиции влияет на убыток.
+
+**[Открыть демо в браузере](https://cybermogger.github.io/analizator/)** · [Проверить сигналы](https://cybermogger.github.io/analizator/#signals) · [Рассчитать сделку](https://cybermogger.github.io/analizator/#risk) · [Портфолио](https://cybermogger.github.io/)
+
+[![Analizator — четыре портфеля BTC и ETH, история результатов и котировки](docs/analizator-demo.jpg)](https://cybermogger.github.io/analizator/)
+
+| Возможность | В публичном демо | В локальном приложении |
+|---|---|---|
+| Портфели BTC и ETH | Прибыль и просадки четырёх стратегий за 35 месяцев | Текущие позиции, переоценка и история изменений |
+| Проверка сигналов | Периоды 24 и 72 часа, контрольные монеты, удвоенные расходы | Фоновая проверка на новых котировках с подтверждением фандинга |
+| Рынок | 12 спотовых пар Binance с датированным резервным срезом | Hyperliquid, Binance, Coinbase и Kraken |
+| Демо-сделки | Калькулятор лонга и шорта с плечом, стопом и комиссиями | Виртуальный счёт с историей, управлением позициями и статистикой по источникам |
+
+Демо открывается без регистрации и ключей. Для графиков используются опубликованные результаты бэктестов. При доступе к Binance обновляются только рыночные котировки. Расчёты посетителя остаются в браузере. В локальной версии дополнительно доступны события, анализ блокчейна и уведомления Telegram. Реальные заявки на биржи проект не отправляет.
+
+**Ограничение исследования.** На восьми отложенных монетах результат правила на 72 часа составил −23,41 USDT после расходов за 486 смоделированных сделок. В приложении этот метод оставлен для наблюдения. [Протокол и все периоды](reports/market72.json).
+
+## Public demo
+
+The [browser version](https://cybermogger.github.io/analizator/) runs entirely on GitHub Pages. It reads two public research exports and requests public spot data directly from Binance. It has no connection to a user's Python server, account, database or credentials. Historical results are simulations.
+
+Serve [docs/demo](docs/demo) from the repository root with `python -m http.server 8000 --bind 127.0.0.1 --directory docs/demo` and open [the preview](http://127.0.0.1:8000/). The published copy lives in the `analizator/` directory of [the portfolio](https://github.com/cybermogger/cybermogger.github.io). Publish only the contents of `docs/demo` there. The Python service stays local.
+
+Rebuild the signal data with `python -m tools.research.export_demo_signals` and the portfolio data with `python -m tools.research.export_demo_calendar HISTORY DECEMBER` using the original public calendar archives. The portfolio export checks every strategy against the recorded summaries before writing.
+
+## Local application
 
 Run `python bot.py` and open [the local dashboard](http://127.0.0.1:8081/). The default daemon runs the BTC/ETH **Balanced** paper portfolio and computes **Dual**, **Умеренный** (`cautious`) and **Адаптивный** (`adaptive`) alongside it. Switching the view only changes the comparison. The market watch, events and on-chain panels provide context independently.
 

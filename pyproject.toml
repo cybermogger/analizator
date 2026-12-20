@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hyperliquid-analyzer"
 version = "1.0.0"
-description = "Read-only multi-venue crypto market intelligence with Hyperliquid SOL/HYPE signals"
+description = "Crypto Intelligence Analyzer for BTC/ETH portfolio comparisons, multi-venue quotes, signal evaluation and paper trading"
 requires-python = ">=3.11"
 dependencies = [
   "ctranslate2>=4.6,<5", "sentencepiece>=0.2,<0.3",

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090a0f">
+  <title>Analizator — портфели BTC и ETH, котировки и проверка сигналов</title>
+  <meta name="description" content="Сравните четыре портфеля BTC и ETH за 35 месяцев, проверьте сигналы после расходов и рассчитайте риск виртуальной сделки. Демо Crypto Intelligence Analyzer.">
+  <meta property="og:title" content="Analizator · Crypto Intelligence Analyzer">
+  <meta property="og:description" content="Портфели BTC и ETH, котировки и проверка сигналов. Интерактивное демо без регистрации.">
+  <meta property="og:image" content="https://cybermogger.github.io/assets/analizator-demo.jpg">
+  <meta property="og:url" content="https://cybermogger.github.io/analizator/">
+  <meta property="og:type" content="website">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="quotes.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="market.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="pie" viewBox="0 0 24 24"><path d="M9 3a9 9 0 1 0 12 12H9zM13 2v9h9a9 9 0 0 0-9-9z"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="candles" viewBox="0 0 24 24"><path d="M6 4v3m0 8v5M3 7h6v8H3zm15-5v7m0 8v5m-3-13h6v8h-6z"/></symbol>
+    <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.2m3.7 0h.2m3.7 0h.2M8 17h.2m3.7 0h.2m3.7 0h.2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5m5 0a8 8 0 1 0-1.6 6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-7"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <a class="brand" href="#portfolios"><img src="mark.svg" width="33" height="32" alt="">Analizator</a>
+    <nav aria-label="Разделы демо">
+      <a href="#portfolios" aria-current="page"><svg><use href="#pie"/></svg>Портфели</a>
+      <a href="#signals"><svg><use href="#pulse"/></svg>Сигналы</a>
+      <a href="#market"><svg><use href="#candles"/></svg>Рынок</a>
+      <a href="#risk"><svg><use href="#calc"/></svg>Демо-сделка</a>
+    </nav>
+    <div class="right"><span class="badge">Демо</span><a class="repo" href="https://github.com/cybermogger/analizator" target="_blank" rel="noopener">GitHub <svg><use href="#link"/></svg></a></div>
+  </div></header>
+  <main class="wrap">
+    <noscript>Для графиков нужен JavaScript. <a href="https://github.com/cybermogger/analizator/tree/main/reports">Отчёты на GitHub</a></noscript>
+    <p id="problem" role="alert" hidden>Не удалось загрузить отчёты. Обновите страницу или <a href="https://github.com/cybermogger/analizator/tree/main/reports">посмотрите исходные данные</a>.</p>
+    <section id="portfolios">
+      <div class="title"><div><h1>Портфели BTC и ETH</h1><p>Бэктест за 35 месяцев · январь 2024 — ноябрь 2026</p></div>
+        <div class="choice" id="variants" role="group" aria-label="Портфель"></div>
+      </div>
+      <div class="columns">
+        <article class="card mainchart">
+          <div class="line"><h2>Прибыль по месяцам</h2><div class="choice compact" id="metric" role="group" aria-label="Вид графика">
+            <button data-key="net" aria-pressed="true">Прибыль</button><button data-key="drawdown_pct" aria-pressed="false">Просадка</button>
+          </div></div>
+          <div class="stats" id="stats"></div>
+          <div class="plot" id="portfolio-chart"></div>
+          <div class="caption"><i></i><span id="rule"></span></div>
+        </article>
+        <aside class="card ticker"><div class="line"><h2>Рынок</h2><span class="source" id="short-source"></span></div>
+          <div class="line tiny"><span>Пара</span><span>За 24 ч</span><span>Цена, USDT</span></div>
+          <div id="mini"></div><a class="more" href="#market">Все 12 монет <svg><use href="#arrow"/></svg></a>
+        </aside>
+      </div>
+      <article class="card compare">
+        <div class="line"><h2>Сравнение стратегий</h2><span class="muted">Старт каждого месяца · 1 000 USDT</span></div>
+        <div class="horizontal"><table><thead><tr><th>Портфель</th><th>В среднем за месяц</th><th>Худший месяц</th><th>В плюсе</th><th>Макс. просадка</th></tr></thead><tbody id="comparison"></tbody></table></div>
+        <details><summary>Как устроен расчёт</summary><p>В начале каждого месяца у каждой стратегии 1 000 USDT. Прибыль учитывает фандинг и 0,08% расходов с каждой стороны. Для максимальной просадки в таблице и сводке результаты реинвестируются, на графике показаны просадки внутри отдельных месяцев. Оценка раз в восемь часов может пропускать движения внутри интервала.</p>
+        <p>Параметры выбирались на известной истории. Эти результаты нельзя переносить на будущее. <a href="https://github.com/cybermogger/analizator/tree/main/reports">Отчёты и методика на GitHub ↗</a></p></details>
+      </article>
+    </section>
+    <section id="signals" hidden>
+      <div class="title"><div><h1>Проверка сигналов</h1><p>Возврат после резкого отклонения цены монеты от BTC</p></div>
+        <div class="choice" id="universe" role="group" aria-label="Набор монет"><button data-key="control" aria-pressed="true">Контрольные</button><button data-key="design" aria-pressed="false">Исходные</button></div>
+      </div>
+      <article class="card">
+        <div class="line"><div class="choice" id="horizon" role="group" aria-label="Срок удержания">
+          <button data-key="72" aria-pressed="true">72 ч · с фильтром</button><button data-key="24" aria-pressed="false">24 ч · без фильтра</button>
+        </div><label class="toggle"><input id="stress" type="checkbox">Удвоить расходы и задержку</label></div>
+        <div class="stats" id="outcome"></div>
+        <p class="muted" id="costs"></p>
+        <div class="horizontal"><table><thead><tr><th>Год</th><th>Сделок</th><th>В плюсе</th><th>До затрат</th><th>Расходы</th><th>Фандинг</th><th>Чистый итог</th></tr></thead><tbody id="annual"></tbody></table></div>
+        <div class="caption"><i></i><span id="sample"></span></div>
+      </article>
+      <article class="card compare">
+        <div class="line"><h2>Результат по месяцам</h2><select id="year" aria-label="Год проверки"></select></div>
+        <div class="plot" id="signal-chart"></div>
+        <p id="concentration"></p>
+        <details open><summary>Почему сигнал на 72 часа остаётся экспериментом</summary>
+          <p>Проверка использует монеты, которые не участвовали в подборе параметров. На них правило принесло убыток в трёх из четырёх годовых периодов. Правило на 72 часа дополнительно учитывает направление рынка за 3, 7 и 14 дней и снижает размер позиции при высокой волатильности.</p>
+          <p>Базовое правило на 24 часа ищет резкое изменение отношения цены монеты к BTC за четыре часа при повышенном объёме. Обе модели используют цены открытия свечей и исторический фандинг. <a href="https://github.com/cybermogger/analizator/blob/main/reports/market72.json">Полный протокол ↗</a></p>
+        </details>
+      </article>
+    </section>
+    <section id="market" hidden>
+      <div class="title"><div><h1>Котировки</h1><p class="stamp"></p></div>
+        <button id="refresh"><svg><use href="#refresh"/></svg>Обновить</button>
+      </div>
+      <article class="card"><div class="line"><input type="search" placeholder="Поиск по монете" aria-label="Поиск по монете" id="filter">
+        <select id="sort" aria-label="Сортировка"><option value="base">По умолчанию</option><option value="up">Сначала рост</option><option value="down">Сначала падение</option></select></div>
+        <div id="tickers"></div><p class="muted">Выберите монету для расчёта виртуальной сделки. Если биржа недоступна, показаны архивные цены с датой среза.</p>
+      </article>
+    </section>
+    <section id="risk" hidden>
+      <div class="title"><div><h1>Демо-сделка</h1><p>Сценарий по цене входа, стопу и цели. Заявки на биржу не отправляются.</p></div></div>
+      <div class="columns trade">
+        <form class="card" id="ticket">
+          <div class="line"><select id="base" aria-label="Монета"></select><div class="choice" id="side" role="group" aria-label="Направление"><button type="button" data-key="1" aria-pressed="true">Лонг</button><button type="button" data-key="-1" aria-pressed="false">Шорт</button></div></div>
+          <p class="stamp"></p>
+          <label>Цена входа, USDT<input id="entry" inputmode="decimal" autocomplete="off"></label>
+          <div class="fields"><label>Маржа, USDT<input id="margin" inputmode="decimal" value="100" autocomplete="off"></label>
+          <label>Плечо<select id="lev"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option></select></label></div>
+          <div class="fields"><label>Стоп-лосс, USDT<input id="stop" inputmode="decimal" autocomplete="off"></label><label>Тейк-профит, USDT<input id="take" inputmode="decimal" autocomplete="off"></label></div>
+          <button type="button" id="reset">Подставить цену с рынка</button>
+        </form>
+        <div class="card"><h2>Итог с комиссиями</h2><div id="result" aria-live="polite"></div><p class="muted">Учтено 0,05% при входе и выходе. Модель предполагает точное исполнение без фандинга и проскальзывания. Порог исчерпания маржи в симуляции может отличаться от ликвидации на бирже.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>Analizator · Демо на исторических данных. Прошлые результаты не гарантируют прибыль.</span><a href="https://cybermogger.github.io/">Портфолио ↗</a></footer>
+</body>
+</html>
